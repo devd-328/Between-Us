@@ -16,7 +16,6 @@ interface FlipCardProps {
   isFlipped: boolean;
   onFlip: () => void;
   activePlayer: 1 | 2;
-  cardNumber: number;
   disabled?: boolean;
 }
 
@@ -43,7 +42,6 @@ export default function FlipCard({
   isFlipped,
   onFlip,
   activePlayer,
-  cardNumber,
   disabled = false,
 }: FlipCardProps) {
   const isP1 = activePlayer === 1;
@@ -132,7 +130,7 @@ export default function FlipCard({
           <div
             className={`absolute inset-0 rounded-[22px] pointer-events-none ${
               isP1
-                ? "bg-[radial-gradient(ellipse_at_top,rgba(201,169,110,0.09)_0%,transparent_70%)]"
+                ? "bg-[radial-gradient(ellipse_at_top,rgba(139,175,223,0.09)_0%,transparent_70%)]"
                 : "bg-[radial-gradient(ellipse_at_top,rgba(155,111,168,0.09)_0%,transparent_70%)]"
             }`}
           />
@@ -141,9 +139,6 @@ export default function FlipCard({
           <div className="flex justify-between items-center mt-2 mb-auto relative z-10">
             <span className="font-sans text-[0.85rem] tracking-[0.22em] uppercase font-medium text-accent">
               {label}
-            </span>
-            <span className="font-sans text-[0.75rem] tracking-[0.14em] text-text-dim">
-              {String(cardNumber).padStart(2, "0")}
             </span>
           </div>
 

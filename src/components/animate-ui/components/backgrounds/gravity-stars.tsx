@@ -285,13 +285,14 @@ function GravityStarsBackground({
   );
 
   const animate = React.useCallback(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
+    const ctx = canvasRef.current?.getContext('2d');
     if (!ctx) return;
-    updateStars();
-    drawStars(ctx);
-    animRef.current = requestAnimationFrame(animate);
+    const frame = () => {
+      updateStars();
+      drawStars(ctx);
+      animRef.current = requestAnimationFrame(frame);
+    };
+    frame();
   }, [updateStars, drawStars]);
 
   React.useEffect(() => {

@@ -6,6 +6,33 @@ export interface Question {
   intensity: number;
 }
 
+// The setup screen's choices → the 1-5 levels stored on questions
+export const INTENSITY_LEVELS = {
+  1: [1, 2],
+  2: [3],
+  3: [4, 5],
+  random: [1, 2, 3, 4, 5],
+} satisfies Record<1 | 2 | 3 | "random", number[]>;
+
+// Drops blanks and repeats. Keeps the first copy in database order, so two devices in a room keep the same ids.
+export const cleanQuestions = (questions: Question[]): Question[] => {
+  const seen = new Set([""]);
+  return questions.filter(q => {
+    const key = q.text.trim().toLowerCase();
+    return !seen.has(key) && seen.add(key);
+  });
+};
+
+// Fisher-Yates, on a copy
+export const shuffle = <T,>(items: T[]): T[] => {
+  const a = [...items];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+};
+
 export const DUMMY_QUESTIONS: Question[] = [
   { id: "q1", text: "What's the most beautiful thing you've seen recently?", category: "ICEBREAKER", intensity: 1 },
   { id: "q2", text: "What is a controversial opinion you have about food?", category: "FUN", intensity: 1 },

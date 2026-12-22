@@ -6,13 +6,14 @@ export interface ChatMessage {
   id: string;
   text: string;
   senderName: string;
-  timestamp: any;
+  timestamp: unknown;
 }
 
 export function useChat(roomId: string | null, isOpen: boolean) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [unreadCount, setUnreadCount] = useState(0);
   const [lastViewedCount, setLastViewedCount] = useState(0);
+  if (isOpen && lastViewedCount !== messages.length) setLastViewedCount(messages.length);
+  const unreadCount = isOpen ? 0 : messages.length - lastViewedCount;
 
   useEffect(() => {
     if (!roomId) return;
@@ -26,24 +27,16 @@ export function useChat(roomId: string | null, isOpen: boolean) {
       setMessages(msgs);
     });
 
-    return () => unsub();
+    return () => {
+      unsub();
+      setMessages([]);
+      setLastViewedCount(0);
+    };
   }, [roomId]);
 
   useEffect(() => {
-    if (isOpen) {
-      setUnreadCount(0);
-      setLastViewedCount(messages.length);
-    } else {
-      if (messages.length > lastViewedCount) {
-        setUnreadCount(messages.length - lastViewedCount);
-        
-        // Optional: play sound here if messages increased
-        if (messages.length > 0) {
-           playNotificationSound();
-        }
-      }
-    }
-  }, [messages.length, isOpen]);
+    if (unreadCount > 0) playNotificationSound();
+  }, [unreadCount]);
 
   return { messages, unreadCount };
 }
@@ -51,7 +44,7 @@ export function useChat(roomId: string | null, isOpen: boolean) {
 function playNotificationSound() {
   if (typeof window === "undefined") return;
   try {
-    const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
+    const audioContext = new AudioContext();
     const oscillator = audioContext.createOscillator();
     const gainNode = audioContext.createGain();
 
