@@ -5,19 +5,16 @@ Statuses: **Works** (seen working in the browser on 2026-12-23), **Bug** (see [0
 | Feature | Status |
 |---|---|
 | Home screen | Works |
-| Load questions from Firestore | Bug: duplicates and blank questions |
-| Browse: flip a card | Works |
-| Browse: back arrow | Bug |
-| Browse: category filters, next card, progress bar | Not tested |
-| Save questions (Browse and Game) | Not tested. Saves are lost on refresh |
-| Game setup screen | Works |
-| Intensity choice | Bug: wrong questions for the label |
-| Local game: turns, next, skip, previous, score | Not tested |
+| Load questions from Firestore | Works. Repeats and blanks are dropped in the app |
+| Random questions on every visit | Works |
+| Browse: flip, next card, back arrow, progress bar | Works. Question numbers are hidden |
+| Browse: category filters | Not tested |
+| Save questions (Browse and Game) | Not tested. Kept through a refresh, until the tab closes |
+| Game setup screen, intensity choice | Works |
+| Local game: next, skip, flip back, score, refresh | Works |
+| Local game: previous | Not tested |
 | Online: create, join by invite link | Works |
-| Online: card and turn sync (flip, next, skip, previous) | Works |
-| Online: score | Bug: each device keeps its own |
-| Online: refresh during a game | Bug, found in the code |
-| Chat and unread badge | Works (tested Player 1 to Player 2) |
-| Chat button position | Bug |
-| Voice call, mute, speaker | Not tested |
-| Phone layout | Not tested |
+| Online: card, turn and score sync, refresh | Works |
+| Chat, unread badge, chat button position | Works |
+| Voice call, mute, speaker | Not tested. The call should now survive closing the chat panel |
+| Phone layout | Online game and chat checked at 375px. Other screens not tested |

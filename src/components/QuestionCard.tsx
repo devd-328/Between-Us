@@ -13,8 +13,6 @@ interface Question {
 
 interface QuestionCardProps {
   question: Question;
-  cardNumber: number;
-  total: number;
 }
 
 // Front face: 0 (visible) → 180 (hidden, rotated away)
@@ -29,7 +27,7 @@ const backVariants = {
   visible: { rotateY: 0,    transition: { duration: 0.6, ease: easeOut } },
 };
 
-export default function QuestionCard({ question, cardNumber, total }: QuestionCardProps) {
+export default function QuestionCard({ question }: QuestionCardProps) {
   const [isFlipped, setIsFlipped] = useState(false);
   const label = question.displayCategory ?? (question.category ? question.category.toUpperCase() : "UNKNOWN");
 
@@ -116,9 +114,6 @@ export default function QuestionCard({ question, cardNumber, total }: QuestionCa
           {/* Header */}
           <div className="flex justify-between items-center mb-auto relative z-10">
             <span className="font-sans text-[0.8rem] tracking-[0.22em] uppercase text-accent-alt">{label}</span>
-            <span className="font-sans text-[0.75rem] tracking-[0.14em] text-text-dim">
-              {String(cardNumber).padStart(2, "0")} / {String(total).padStart(2, "0")}
-            </span>
           </div>
 
           {/* Question text */}

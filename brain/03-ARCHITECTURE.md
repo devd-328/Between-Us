@@ -2,7 +2,7 @@
 
 ## Stack
 
-Installed versions: Next.js 16.2.4 (App Router, React Compiler on), React 19.2.4, TypeScript 5.9.3, Tailwind CSS 4.2.4, Firebase 12.12.1 (Firestore only), Agora RTC React 2.5.1, Framer Motion 12.38.0.
+Installed versions: Next.js 16.5.3 (App Router, React Compiler on), React 19.2.4, TypeScript 5.9.3, Tailwind CSS 4.2.4, Firebase 12.12.1 (Firestore only), Agora RTC React 2.5.1, Framer Motion 12.38.0.
 
 ## Files that matter
 
@@ -18,6 +18,7 @@ Installed versions: Next.js 16.2.4 (App Router, React Compiler on), React 19.2.4
 | `src/components/VoiceControls.tsx` | Joins, leaves and mutes the voice call |
 | `src/components/LottieBackground.tsx` | Starfield. It does not use Lottie, despite the name |
 | `src/hooks/useChat.ts` | Listens for messages, counts unread, plays the sound |
+| `src/lib/questions.ts` | Question type, intensity levels, clean-up of blanks and repeats, shuffle. Tested by `questions.test.mjs` |
 | `src/lib/firebase.ts` | Firestore connection |
 | `firestore.rules` | What the app may read and write. Its limits (names 40 characters, messages 2000) match `maxLength` on the inputs |
 | `firestore.rules.test.mjs` | Tests the rules in a local emulator |
@@ -31,7 +32,9 @@ There is one route, `/`. The `mode` state switches between `splash`, `browse` an
 
 ## Firestore data
 
-**`questions/{id}`**: `text`, `category`, `intensity` (1 to 5), `mood` (not used by the app). The app loads the whole collection on every visit.
+**`questions/{id}`**: `text`, `category`, `intensity` (1 to 5), `mood` (not used by the app). The app loads the whole collection on every visit, drops blank and repeated questions, and shuffles the rest.
+
+Mild shows levels 1 and 2, Spicy shows 3, Deep shows 4 and 5.
 
 | Stored category | Shown as | Intensity |
 |---|---|---|
@@ -63,11 +66,12 @@ Nothing deletes old rooms or messages.
 1. The host creates the room document. The guest joins by writing `p2`.
 2. Both devices listen to the room with `onSnapshot`. The game starts when both names exist.
 3. Flip, next, skip and previous write to the room, and both screens update from it.
-4. Turns are only enforced in the interface: buttons are disabled when it is not your turn.
+4. Each device counts the score from the moves it sees in the room. Moves made while a device is offline are not counted.
+5. Turns are only enforced in the interface: buttons are disabled when it is not your turn.
 
 ## State saved in the browser
 
-`sessionStorage` (`bu_*` keys) keeps the mode, names, turn, play mode, history and answered count through a refresh. It does not keep the room code, host or guest role, skipped list, or saved questions.
+`sessionStorage` (one `bu_state` key) keeps the mode, names, turn, history, scores, saved questions, room code and role through a refresh. It ends when the tab closes. An invite link overrides it.
 
 ## Environment variables (names only)
 

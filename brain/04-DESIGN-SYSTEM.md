@@ -34,7 +34,7 @@ Defined in `src/app/globals.css`. Use the names.
 
 ## Components
 
-- **Card:** 22px corners, 1px border, blurred panel, crosshatch pattern on the back. The question side shows the category, number, question and one chilli per intensity level.
+- **Card:** 22px corners, 1px border, blurred panel, crosshatch pattern on the back. The question side shows the category, question and one chilli per intensity level.
 - **Buttons and filters:** full pills. Outlined by default, gradient for the main action.
 - **Icons:** Lucide.
 
@@ -43,9 +43,3 @@ Defined in `src/app/globals.css`. Use the names.
 - Card flip: 0.6s in Browse, 0.7s in Game. The card tilts with the mouse until it is flipped.
 - Background: 90 slow stars that drift towards the mouse.
 - There is no reduced-motion handling.
-
-## Inconsistencies
-
-- The setup screen title is thin serif purple; every other title is bold sans gradient.
-- The Local/Online switch and Player 1's turn use a leftover gold tint (`rgba(201,169,110,…)`).
-- `globals.css` also downloads Inter, but the page renders in Geist.

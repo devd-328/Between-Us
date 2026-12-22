@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-require-imports -- plain Node script */
 const fs = require('fs');
 
 const raw = fs.readFileSync('raw_questions.txt', 'utf-8');

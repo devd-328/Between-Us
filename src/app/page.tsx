@@ -1,15 +1,15 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import FlipCard from "@/components/FlipCard";
 import QuestionCard from "@/components/QuestionCard";
 import LottieBackground from "@/components/LottieBackground";
 import ChatOverlay from "@/components/ChatOverlay";
 import { useChat } from "@/hooks/useChat";
-import { Question } from "@/lib/questions";
+import { Question, INTENSITY_LEVELS, cleanQuestions, shuffle } from "@/lib/questions";
 import { db } from "@/lib/firebase";
-import { collection, getDocs, doc, setDoc, updateDoc, onSnapshot, getDoc } from "firebase/firestore";
+import { collection, getDocs, doc, setDoc, updateDoc, onSnapshot, getDoc, type DocumentData } from "firebase/firestore";
 import { ArrowLeft, Share2, Loader2, Bookmark, BookmarkCheck, Layers, Users, Flame, Globe2, SkipForward, MessageCircle } from "lucide-react";
 
 // Map raw DB category → display label
@@ -26,7 +26,7 @@ const FILTERS = ["ALL", "DEEP", "FUN", "US", "WHAT IF", "LATE NIGHT"];
 
 type Mode = "splash" | "browse" | "game";
 
-const generateRoomId = () => Math.random().toString(36).substring(2, 7).toUpperCase();
+const generateRoomId = () => Math.random().toString(36).substring(2, 7).padEnd(5, "0").toUpperCase();
 
 export default function Home() {
   const [all, setAll] = useState<Question[]>([]);
@@ -36,6 +36,7 @@ export default function Home() {
   // ── All persisted state starts with safe SSR defaults ──
   // sessionStorage is ONLY read inside useEffect (client-side), never in useState().
   const [mode, setMode] = useState<Mode>("splash");
+  const [restored, setRestored] = useState(false);
 
   // Browse state
   const [filter, setFilter] = useState("ALL");
@@ -56,49 +57,50 @@ export default function Home() {
 
   // Multi-player state
   const [playMode, setPlayMode] = useState<"local" | "online">("local");
-  const [intensityPref, setIntensityPref] = useState<number | "random">("random");
+  const [intensityPref, setIntensityPref] = useState<1 | 2 | 3 | "random">("random");
   const [roomIdInput, setRoomIdInput] = useState("");
   const [onlineRoomId, setOnlineRoomId] = useState<string | null>(null);
   const [isHost, setIsHost] = useState(true);
   const [onlineLoading, setOnlineLoading] = useState(false);
+  const [roomError, setRoomError] = useState<string | null>(null);
   const [chatOpen, setChatOpen] = useState(false);
 
   const { messages, unreadCount } = useChat(onlineRoomId, chatOpen);
 
-  // ── Single effect: restore from sessionStorage on first client render ──
+  // ── Restore from sessionStorage on first client render ──
+  /* eslint-disable react-hooks/set-state-in-effect -- must run after hydration, the server has no sessionStorage */
   useEffect(() => {
     try {
-      const savedMode = sessionStorage.getItem("bu_mode") as Mode | null;
-      if (savedMode) setMode(savedMode);
-      const savedP1 = sessionStorage.getItem("bu_p1");
-      if (savedP1) setP1(savedP1);
-      const savedP2 = sessionStorage.getItem("bu_p2");
-      if (savedP2) setP2(savedP2);
-      if (sessionStorage.getItem("bu_gameStarted") === "1") setGameStarted(true);
-      const savedPlayer = Number(sessionStorage.getItem("bu_player"));
-      if (savedPlayer === 1 || savedPlayer === 2) setPlayer(savedPlayer);
-      const savedPlayMode = sessionStorage.getItem("bu_playMode") as "local" | "online" | null;
-      if (savedPlayMode) setPlayMode(savedPlayMode);
-      // Restore game progress so refresh lands on the correct question
-      const savedHistory = sessionStorage.getItem("bu_history");
-      if (savedHistory) setHistory(JSON.parse(savedHistory));
-      const savedHistPos = sessionStorage.getItem("bu_histPos");
-      if (savedHistPos !== null) setHistPos(Number(savedHistPos));
-      const savedAnswered = sessionStorage.getItem("bu_answered");
-      if (savedAnswered !== null) setAnsweredCount(Number(savedAnswered));
+      const s = JSON.parse(sessionStorage.getItem("bu_state") ?? "{}");
+      if (s.saved) setSaved(s.saved);
+      if (s.p1) setP1(s.p1);
+      if (s.p2) setP2(s.p2);
+      // An invite link always wins over the game this tab was in
+      if (s.mode && !new URLSearchParams(window.location.search).has("room")) {
+        setMode(s.mode);
+        setGameStarted(s.gameStarted);
+        setPlayer(s.player);
+        setPlayMode(s.playMode);
+        setIntensityPref(s.intensityPref);
+        setHistory(s.history);
+        setHistPos(s.histPos);
+        setSkipped(s.skipped);
+        setAnsweredCount(s.answeredCount);
+        setOnlineRoomId(s.onlineRoomId);
+        setIsHost(s.isHost);
+      }
     } catch { /* ignore private/incognito */ }
+    setRestored(true);
   }, []);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
-  // ── Persist key state to sessionStorage whenever it changes ──
-  useEffect(() => { try { sessionStorage.setItem("bu_mode", mode); } catch {} }, [mode]);
-  useEffect(() => { try { sessionStorage.setItem("bu_p1", p1); } catch {} }, [p1]);
-  useEffect(() => { try { sessionStorage.setItem("bu_p2", p2); } catch {} }, [p2]);
-  useEffect(() => { try { sessionStorage.setItem("bu_gameStarted", gameStarted ? "1" : "0"); } catch {} }, [gameStarted]);
-  useEffect(() => { try { sessionStorage.setItem("bu_player", String(player)); } catch {} }, [player]);
-  useEffect(() => { try { sessionStorage.setItem("bu_playMode", playMode); } catch {} }, [playMode]);
-  useEffect(() => { try { sessionStorage.setItem("bu_history", JSON.stringify(history)); } catch {} }, [history]);
-  useEffect(() => { try { sessionStorage.setItem("bu_histPos", String(histPos)); } catch {} }, [histPos]);
-  useEffect(() => { try { sessionStorage.setItem("bu_answered", String(answeredCount)); } catch {} }, [answeredCount]);
+  // ── Persist to sessionStorage, but never before the restore above has run ──
+  useEffect(() => {
+    if (!restored) return;
+    try {
+      sessionStorage.setItem("bu_state", JSON.stringify({ mode, saved, p1, p2, gameStarted, player, playMode, intensityPref, history, histPos, skipped, answeredCount, onlineRoomId, isHost }));
+    } catch {}
+  }, [restored, mode, saved, p1, p2, gameStarted, player, playMode, intensityPref, history, histPos, skipped, answeredCount, onlineRoomId, isHost]);
 
   useEffect(() => {
     (async () => {
@@ -110,8 +112,7 @@ export default function Home() {
           const cat: string = data.category ?? "other";
           qs.push({ id: d.id, text: data.text ?? "", category: cat, intensity: data.intensity ?? 1, displayCategory: CAT_MAP[cat] ?? (cat ? String(cat).toUpperCase() : "UNKNOWN") });
         });
-        // Store in original order; we shuffle fresh at each game-start
-        setAll(qs);
+        setAll(shuffle(cleanQuestions(qs)));
 
         // URL params override session (e.g. online invite link)
         const params = new URLSearchParams(window.location.search);
@@ -132,9 +133,18 @@ export default function Home() {
   // Listen to Firestore for online rooms
   useEffect(() => {
     if (!onlineRoomId) return;
+    let prev: DocumentData | null = null;
     const unsub = onSnapshot(doc(db, "rooms", onlineRoomId), (docSnap) => {
       if (docSnap.exists()) {
         const data = docSnap.data();
+        // Both devices see every move here, so counting here keeps their scores equal.
+        // shortcut: moves made while a device is offline are not counted, store the scores in the room if that matters
+        if (prev && data.histPos > prev.histPos) {
+          const leftId: string = prev.history[prev.histPos];
+          if (data.player !== prev.player) setAnsweredCount(c => c + 1);
+          else setSkipped(s => s.includes(leftId) ? s : [...s, leftId]);
+        }
+        prev = data;
         if (data.p2 && data.p1) setGameStarted(true); // both joined
         setP1(data.p1 || "");
         if (data.p2) setP2(data.p2);
@@ -158,19 +168,9 @@ export default function Home() {
   const toggleSave = (q: Question) =>
     setSaved(prev => prev.some(s => s.id === q.id) ? prev.filter(s => s.id !== q.id) : [...prev, q]);
 
-  // Fisher-Yates shuffle — used to randomise the deck at game-start
-  const shuffleArray = <T,>(arr: T[]): T[] => {
-    const a = [...arr];
-    for (let i = a.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [a[i], a[j]] = [a[j], a[i]];
-    }
-    return a;
-  };
-
-  const getNextAvailableId = (currentHistory: string[], desiredIntensity: number | "random", currentSkipped: string[] = []) => {
+  const getNextAvailableId = (currentHistory: string[], desiredIntensity: 1 | 2 | 3 | "random", currentSkipped: string[] = []) => {
     const validIds = all
-      .filter(q => desiredIntensity === "random" || q.intensity === desiredIntensity)
+      .filter(q => desiredIntensity === "random" || INTENSITY_LEVELS[desiredIntensity].includes(q.intensity))
       .map(q => q.id);
     // Prefer questions that haven't been seen OR were skipped (second chance)
     const unseen  = validIds.filter(id => !currentHistory.includes(id));
@@ -180,7 +180,7 @@ export default function Home() {
   };
 
   const nextGame = () => {
-    setAnsweredCount(c => c + 1); // only place answered count increments
+    if (!onlineRoomId) setAnsweredCount(c => c + 1); // online moves are counted by the room listener
     updateFlipped(false);
     setTimeout(() => {
       const next = getNextAvailableId(history, intensityPref, skipped);
@@ -204,7 +204,7 @@ export default function Home() {
 
   // Skip: advance question without toggling turn; skipped question re-enters the pool
   const skipGame = () => {
-    if (gameQ) setSkipped(prev => prev.includes(gameQ.id) ? prev : [...prev, gameQ.id]);
+    if (gameQ && !onlineRoomId) setSkipped(prev => prev.includes(gameQ.id) ? prev : [...prev, gameQ.id]);
     updateFlipped(false);
     setTimeout(() => {
       const newSkipped = gameQ ? [...skipped, gameQ.id] : skipped;
@@ -260,13 +260,26 @@ export default function Home() {
       const url = new URL(window.location.href);
       if (onlineRoomId) url.searchParams.set("room", onlineRoomId);
       await navigator.clipboard.writeText(url.toString());
-    } catch { }
-    setInviteText("Copied!"); setTimeout(() => setInviteText("Invite"), 2000);
+      setInviteText("Copied!");
+    } catch {
+      setInviteText("Copy failed");
+    }
+    setTimeout(() => setInviteText("Invite"), 2000);
+  };
+
+  const enterRoom = (roomId: string, host: boolean) => {
+    // The invite is used up: a refresh should return to this room, not to the join form
+    window.history.replaceState(null, "", window.location.pathname);
+    setSkipped([]);
+    setAnsweredCount(0);
+    setIsHost(host);
+    setOnlineRoomId(roomId);
   };
 
   const handleCreateRoom = async () => {
     if (!p1.trim()) return;
     setOnlineLoading(true);
+    setRoomError(null);
     const roomId = generateRoomId();
     const startId = getNextAvailableId([], intensityPref);
     try {
@@ -279,10 +292,10 @@ export default function Home() {
         player: 1,
         intensityPref: intensityPref
       });
-      setIsHost(true);
-      setOnlineRoomId(roomId);
+      enterRoom(roomId, true);
     } catch (e) {
       console.error(e);
+      setRoomError("Could not create the room. Please try again.");
     } finally {
       setOnlineLoading(false);
     }
@@ -291,18 +304,25 @@ export default function Home() {
   const handleJoinRoom = async () => {
     if (!p2.trim() || !roomIdInput.trim()) return;
     setOnlineLoading(true);
+    setRoomError(null);
     try {
-      const roomRef = doc(db, "rooms", roomIdInput.trim().toUpperCase());
+      const roomId = roomIdInput.trim().toUpperCase();
+      const roomRef = doc(db, "rooms", roomId);
       const roomSnap = await getDoc(roomRef);
-      if (roomSnap.exists()) {
-        await updateDoc(roomRef, { p2: p2.trim() });
-        setIsHost(false);
-        setOnlineRoomId(roomIdInput.trim().toUpperCase());
+      const room = roomSnap.data();
+      if (!room) {
+        setRoomError("Room not found. Check the code.");
+      } else if (room.p1 === p2.trim()) {
+        setRoomError("The host already uses that name. Please pick another."); // chat tells players apart by name
+      } else if (room.p2 && room.p2 !== p2.trim()) {
+        setRoomError("This room is full. To rejoin, use the same name as before.");
       } else {
-        alert("Room not found.");
+        await updateDoc(roomRef, { p2: p2.trim() });
+        enterRoom(roomId, false);
       }
     } catch (e) {
       console.error(e);
+      setRoomError("Could not join the room. Please try again.");
     } finally {
       setOnlineLoading(false);
     }
@@ -310,8 +330,6 @@ export default function Home() {
 
   const startLocalGame = () => {
     if (!p1.trim() || !p2.trim()) return;
-    // Fresh Fisher-Yates shuffle per game so every session is unique
-    setAll(prev => shuffleArray(prev));
     const startId = getNextAvailableId([], intensityPref);
     setHistory([startId]);
     setHistPos(0);
@@ -345,7 +363,7 @@ export default function Home() {
             <motion.button
               whileHover={{ y: -4, scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
-              onClick={() => { setMode("browse"); setBrowseIdx(0); }}
+              onClick={() => { setAll(shuffle); setMode("browse"); setBrowseIdx(0); }}
               disabled={loading}
               className="group relative w-full bg-bg-panel/40 backdrop-blur-md border border-card-border/50 rounded-[24px] p-6 text-left transition-all duration-500 hover:border-accent/50 hover:bg-bg-panel/60 hover:shadow-[0_20px_40px_rgba(0,0,0,0.3),0_0_20px_rgba(123,107,191,0.15)] disabled:opacity-50 disabled:cursor-not-allowed overflow-hidden"
             >
@@ -406,7 +424,7 @@ export default function Home() {
       >
         {/* Header */}
         <div className="w-full text-center mb-6 relative">
-          <button onClick={() => setMode("splash")} className="absolute left-0 top-1/2 -translate-y-1/2 text-text-dim hover:text-text-muted transition-colors p-1">
+          <button onClick={() => setMode("splash")} aria-label="Back to home" className="absolute z-10 left-0 top-1/2 -translate-y-1/2 text-text-dim hover:text-text-muted transition-colors p-1">
             <ArrowLeft size={18} />
           </button>
           <h1 className="font-sans text-[1.9rem] font-extrabold tracking-[0.2em] uppercase brand-gradient-text">Between Us</h1>
@@ -440,7 +458,7 @@ export default function Home() {
 
         {!loading && browseQ && (
           <>
-            <QuestionCard key={browseQ.id} question={browseQ} cardNumber={browseIdx + 1} total={filtered.length} />
+            <QuestionCard key={browseQ.id} question={browseQ} />
 
             {/* Actions */}
             <div className="flex gap-3 mt-6 w-full">
@@ -458,10 +476,7 @@ export default function Home() {
 
             {/* Progress */}
             <div className="w-full mt-8">
-              <div className="flex items-center justify-between text-[0.58rem] tracking-[0.16em] uppercase text-text-dim mb-2">
-                <span>Explored</span>
-                <span>{browseIdx + 1} of {filtered.length}</span>
-              </div>
+              <div className="text-[0.58rem] tracking-[0.16em] uppercase text-text-dim mb-2">Explored</div>
               <div className="w-full h-[2px] bg-card-border rounded-full overflow-hidden">
                 <div className="h-full bg-linear-to-r from-accent-alt to-accent rounded-full transition-all duration-500"
                   style={{ width: `${((browseIdx + 1) / filtered.length) * 100}%` }} />
@@ -505,7 +520,7 @@ export default function Home() {
             <LottieBackground />
             <main className="flex items-center justify-center min-h-screen px-6 py-10 relative z-10 w-full max-w-[520px] mx-auto">
               <div className="w-full max-w-[400px] text-center">
-                <button onClick={() => { setOnlineRoomId(null); setMode("splash"); }} className="absolute top-8 left-5 text-text-dim hover:text-text-muted transition-colors p-1">
+                <button onClick={() => { setOnlineRoomId(null); setMode("splash"); }} aria-label="Back to home" className="absolute top-8 left-5 text-text-dim hover:text-text-muted transition-colors p-1">
                   <ArrowLeft size={18} />
                 </button>
                 <h1 className="font-sans text-[2rem] font-extrabold tracking-[0.18em] uppercase brand-gradient-text mb-1">Between Us</h1>
@@ -531,15 +546,15 @@ export default function Home() {
           <LottieBackground />
           <main className="flex items-center justify-center min-h-screen px-6 py-10 relative z-10 w-full max-w-[520px] mx-auto">
             <div className="w-full max-w-[400px] text-center">
-              <button onClick={() => setMode("splash")} className="absolute top-8 left-5 text-text-dim hover:text-text-muted transition-colors p-1">
+              <button onClick={() => setMode("splash")} aria-label="Back to home" className="absolute top-8 left-5 text-text-dim hover:text-text-muted transition-colors p-1">
                 <ArrowLeft size={18} />
               </button>
-              <h1 className="font-serif text-[2rem] font-light tracking-[0.2em] uppercase text-accent mb-1">Between Us</h1>
-              <div className="text-[0.62rem] tracking-[0.24em] uppercase text-text-white-bold mb-6">Game Mode Setup</div>
+              <h1 className="font-sans text-[2rem] font-extrabold tracking-[0.18em] uppercase brand-gradient-text mb-1">Between Us</h1>
+              <div className="text-[0.62rem] tracking-[0.24em] uppercase text-text-dim mb-6">Game Mode Setup</div>
 
               <div className="flex bg-bg-panel border border-card-border rounded-full p-1 mb-8 w-max mx-auto">
-                <button onClick={() => setPlayMode("local")} className={`px-6 py-2 rounded-full text-[0.68rem] tracking-widest uppercase transition-all ${playMode === "local" ? "bg-[rgba(201,169,110,0.15)] text-accent border border-[rgba(201,169,110,0.3)]" : "text-text-dim"}`}>Local</button>
-                <button onClick={() => setPlayMode("online")} className={`px-6 py-2 rounded-full text-[0.68rem] tracking-widest uppercase transition-all ${playMode === "online" ? "bg-[rgba(201,169,110,0.15)] text-accent border border-[rgba(201,169,110,0.3)]" : "text-text-dim"}`}>Online</button>
+                <button onClick={() => setPlayMode("local")} className={`px-6 py-2 rounded-full text-[0.68rem] tracking-widest uppercase transition-all ${playMode === "local" ? "bg-accent/15 text-accent border border-accent/30" : "text-text-dim"}`}>Local</button>
+                <button onClick={() => setPlayMode("online")} className={`px-6 py-2 rounded-full text-[0.68rem] tracking-widest uppercase transition-all ${playMode === "online" ? "bg-accent/15 text-accent border border-accent/30" : "text-text-dim"}`}>Online</button>
               </div>
 
               <div className="text-[0.85rem] tracking-[0.18em] uppercase text-text-muted mb-6">Who is playing?</div>
@@ -561,12 +576,12 @@ export default function Home() {
                 <div className="mb-8 text-left">
                   <div className="text-[0.68rem] tracking-[0.18em] uppercase text-text-muted mb-3 text-center">Intensity</div>
                   <div className="grid grid-cols-4 gap-2">
-                    {[{ v: 1, l: "Mild" }, { v: 2, l: "Spicy" }, { v: 3, l: "Deep" }, { v: "random", l: "Random" }].map(({ v, l }) => (
-                      <button key={v} onClick={() => setIntensityPref(v as any)}
+                    {([{ v: 1, l: "Mild" }, { v: 2, l: "Spicy" }, { v: 3, l: "Deep" }, { v: "random", l: "Random" }] as const).map(({ v, l }) => (
+                      <button key={v} onClick={() => setIntensityPref(v)}
                         className={`flex flex-col items-center gap-1.5 py-3 rounded-xl border transition-all ${intensityPref === v ? "border-rose bg-[rgba(196,116,138,0.1)]" : "border-card-border bg-bg-panel hover:border-text-muted"}`}>
                         <div className="flex">
                           {v === "random" ? <Layers size={14} className={intensityPref === v ? "text-rose" : "text-text-dim"} /> :
-                            Array.from({ length: v as number }).map((_, i) => <Flame key={i} size={14} className={`fill-current ${intensityPref === v ? "text-rose" : "text-text-dim"}`} />)}
+                            Array.from({ length: v }).map((_, i) => <Flame key={i} size={14} className={`fill-current ${intensityPref === v ? "text-rose" : "text-text-dim"}`} />)}
                         </div>
                         <span className={`text-[0.75rem] tracking-wider uppercase ${intensityPref === v ? "text-rose" : "text-text-dim"}`}>{l}</span>
                       </button>
@@ -574,6 +589,8 @@ export default function Home() {
                   </div>
                 </div>
               )}
+
+              {(roomError || error) && <p role="alert" className="text-rose text-[0.8rem] mb-4">{roomError || error}</p>}
 
               {loading || onlineLoading ? (
                 <div className="flex items-center justify-center gap-2 text-text-dim text-[0.62rem] tracking-widest uppercase font-sans mb-4">
@@ -608,13 +625,6 @@ export default function Home() {
       setSkipped([]);
       setAnsweredCount(0);
       // mode stays "game" → lands on setup screen, not splash
-      try {
-        sessionStorage.removeItem("bu_gameStarted");
-        sessionStorage.removeItem("bu_history");
-        sessionStorage.removeItem("bu_histPos");
-        sessionStorage.removeItem("bu_answered");
-        sessionStorage.setItem("bu_mode", "game");
-      } catch {}
     };
 
     return (
@@ -632,7 +642,7 @@ export default function Home() {
         {onlineRoomId && (
           <button
             onClick={() => setChatOpen(true)}
-            className="fixed top-8 right-5 z-50 text-text-dim hover:text-text-muted transition-colors p-3 rounded-full hover:bg-white/5 relative"
+            className="fixed top-8 right-5 z-50 text-text-dim hover:text-text-muted transition-colors p-3 rounded-full hover:bg-white/5"
             title="Open Chat"
             aria-label="Open Chat"
           >
@@ -655,7 +665,7 @@ export default function Home() {
             {([1, 2] as const).map(p => (
               <div key={p} onClick={() => { if (!onlineRoomId || isMyTurn) updatePlayerTurn(p); }}
                 className={`flex-1 text-center py-2 px-3 rounded-full text-[0.85rem] tracking-widest uppercase transition-all duration-300 ${(!onlineRoomId || isMyTurn) ? 'cursor-pointer' : 'cursor-default'} overflow-hidden text-ellipsis whitespace-nowrap ${player === p
-                  ? p === 1 ? "bg-[rgba(201,169,110,0.15)] text-p1 border border-[rgba(201,169,110,0.3)]" : "bg-[rgba(155,111,168,0.15)] text-p2 border border-[rgba(155,111,168,0.3)]"
+                  ? p === 1 ? "bg-p1/15 text-p1 border border-p1/30" : "bg-[rgba(155,111,168,0.15)] text-p2 border border-[rgba(155,111,168,0.3)]"
                   : "text-text-dim border border-transparent"
                   }`}>
                 {p === 1 ? p1Label : p2Label}
@@ -664,8 +674,8 @@ export default function Home() {
           </div>
 
           {gameQ
-            ? <FlipCard question={gameQ} isFlipped={flipped} onFlip={() => updateFlipped(true)} activePlayer={player} cardNumber={histPos + 1} disabled={!isMyTurn} />
-            : <div className="text-text-dim text-sm tracking-widest uppercase font-sans flex-1 flex items-center">No questions available.</div>
+            ? <FlipCard question={gameQ} isFlipped={flipped} onFlip={() => updateFlipped(!flipped)} activePlayer={player} disabled={!isMyTurn} />
+            : <div className="text-text-dim text-sm tracking-widest uppercase font-sans flex-1 flex items-center">{loading ? "Loading deck…" : "No questions available."}</div>
           }
 
           <div className="flex gap-2 flex-wrap justify-center mt-6 w-full max-w-[360px]">

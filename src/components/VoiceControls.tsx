@@ -14,27 +14,12 @@ import AgoraRTC, {
   useRemoteAudioTracks,
 } from "agora-rtc-react";
 
-// Initialize client only on the client-side
-const getClient = () => {
-  if (typeof window === "undefined") return null;
-  return AgoraRTC.createClient({ mode: "rtc", codec: "vp8" });
-};
-
 // Replace this with your actual Agora App ID in production
 const appId = process.env.NEXT_PUBLIC_AGORA_APP_ID || "";
-const channelName = "test";
 
 export default function VoiceControls({ roomId, playerRole }: { roomId: string, playerRole: "p1" | "p2" }) {
-  const [client, setClient] = useState<any>(null);
-
-  useEffect(() => {
-    const rtcClient = getClient();
-    if (rtcClient) {
-      setClient(rtcClient);
-    }
-  }, []);
-
-  if (!client) return null;
+  // Safe without a window check: ChatOverlay loads this component with ssr: false
+  const [client] = useState(() => AgoraRTC.createClient({ mode: "rtc", codec: "vp8" }));
 
   return (
     <AgoraRTCProvider client={client}>
@@ -50,7 +35,6 @@ function VoiceChannel({ roomId, appId, playerRole }: { roomId: string, appId: st
   const [micOn, setMicOn] = useState(true);
   const [speakerOn, setSpeakerOn] = useState(true);
   const [otherInVoice, setOtherInVoice] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!roomId) return;
