@@ -1,0 +1,41 @@
+---
+last_updated: 2026-12-23
+---
+
+# Brain index: Between Us
+
+This folder is the single source of truth for the project. If something is not here or in the code, it is not a fact.
+
+**Right now:** The security review (step 1 of [06-PLAN.md](06-PLAN.md)) is done. The new database rules are live since 2026-12-23. An online game works on the live site with them. Next: update Next.js and the other flagged packages.
+
+## Files in this folder
+
+| File | What it holds |
+|---|---|
+| [00-INDEX.md](00-INDEX.md) | This map and the session routine |
+| [01-OVERVIEW.md](01-OVERVIEW.md) | What the app is, who it is for, scope |
+| [02-RULES.md](02-RULES.md) | Rules for every work session |
+| [03-ARCHITECTURE.md](03-ARCHITECTURE.md) | Tech, folders, data, online sync, voice |
+| [04-DESIGN-SYSTEM.md](04-DESIGN-SYSTEM.md) | Colours, type, cards, motion |
+| [05-FEATURES.md](05-FEATURES.md) | Every feature and whether it works |
+| [06-PLAN.md](06-PLAN.md) | Next steps in order |
+| [07-DECISIONS.md](07-DECISIONS.md) | What was decided and why |
+| [08-PROGRESS.md](08-PROGRESS.md) | Change log and known issues |
+
+[PRD.md](../PRD.md) and [README.md](../README.md) are older and partly out of date. Where they disagree with this folder, this folder wins.
+
+## Status tags
+
+| Tag | Meaning |
+|---|---|
+| [CONFIRMED] | The owner said it, or it exists in the code or data |
+| [ASSUMED] | A guess that needs the owner's approval |
+| [TBD] | Unknown, ask the owner |
+
+Untagged statements about the app were read from the code on the `last_updated` date.
+
+## Session routine
+
+- **Start:** read this file, `02-RULES.md`, the current step in `06-PLAN.md`, and `08-PROGRESS.md`. Open other files when the task needs them.
+- **During:** log decisions in `07-DECISIONS.md`. Tag guesses [ASSUMED].
+- **End:** tick the plan, update `05-FEATURES.md` and `08-PROGRESS.md`, and change the "Right now" line above.
