@@ -106,6 +106,7 @@ export default function ChatOverlay({ roomId, currentPlayerName, playerRole, mes
                   type="text"
                   value={newMessage}
                   onChange={(e) => setNewMessage(e.target.value)}
+                  maxLength={2000}
                   placeholder="Type a message..."
                   className="w-full bg-bg-base border border-card-border rounded-full py-3 pl-5 pr-12 text-text-main text-[0.95rem] outline-none focus:border-accent transition-colors placeholder:text-text-dim"
                 />

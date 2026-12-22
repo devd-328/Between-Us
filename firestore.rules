@@ -1,8 +1,54 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /{document=**} {
-      allow read, write: if true;
+    // Anything not matched below is denied.
+
+    match /questions/{id} {
+      allow read: if true;
+    }
+
+    match /rooms/{code} {
+      // No list: a room can only be opened by someone who knows its code.
+      allow get: if true;
+      allow create: if code.matches('^[A-Z0-9]{5}$')
+        && request.resource.data.p2 == ''
+        && validRoom(request.resource.data);
+      // p1 and intensityPref never change; p2 can only be filled in once.
+      allow update: if request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['p2', 'history', 'histPos', 'flipped', 'player', 'v1', 'v2'])
+        && (resource.data.p2 == '' || request.resource.data.p2 == resource.data.p2)
+        && validRoom(request.resource.data);
+
+      match /messages/{id} {
+        allow read: if true;
+        allow create: if validMessage(request.resource.data)
+          && request.resource.data.senderName in roomNames(code);
+      }
+    }
+
+    function validRoom(d) {
+      return d.keys().hasOnly(['p1', 'p2', 'history', 'histPos', 'flipped', 'player', 'intensityPref', 'v1', 'v2'])
+        && d.p1 is string && d.p1.size() > 0 && d.p1.size() <= 40
+        && d.p2 is string && d.p2.size() <= 40
+        && d.history is list && d.history.size() <= 1000
+        && d.histPos is int && d.histPos >= 0 && d.histPos < d.history.size()
+        && d.history[d.histPos] is string && d.history[d.histPos].size() <= 100
+        && d.flipped is bool
+        && d.player in [1, 2]
+        && d.intensityPref in [1, 2, 3, 'random']
+        && d.get('v1', false) is bool
+        && d.get('v2', false) is bool;
+    }
+
+    function validMessage(d) {
+      return d.keys().hasOnly(['text', 'senderName', 'timestamp'])
+        && d.text is string && d.text.size() > 0 && d.text.size() <= 2000
+        && d.timestamp == request.time;
+    }
+
+    function roomNames(code) {
+      let room = get(/databases/$(database)/documents/rooms/$(code)).data;
+      return [room.p1, room.p2];
     }
   }
 }
