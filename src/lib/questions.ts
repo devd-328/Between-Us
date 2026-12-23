@@ -42,6 +42,30 @@ export const QUESTIONS = CARDS.filter(c => !isTruthOrDare(c));
 // A game whose history starts with it is Truth or Dare, so online rooms need no extra field.
 export const CHOOSE = "choose";
 
+// Takes the place of a card id once a player ends the game, so both devices show the summary
+export const END = "end";
+
+// Once a player leaves a card, its history entry becomes "id:player:result".
+// The score is always read from the history, so it is the same on both devices, even after a refresh or a lost connection.
+type Result = "done" | "passed";
+export const cardId = (entry = "") => entry.split(":")[0];
+export const cardPlayer = (entry: string): 1 | 2 | undefined => entry.includes(":1:") ? 1 : entry.includes(":2:") ? 2 : undefined;
+export const withResult = (entry: string, player: 1 | 2, result: Result) => `${cardId(entry)}:${player}:${result}`;
+
+export const readScores = (past: string[]) => {
+  const done = [0, 0], passed = [0, 0], skipped: string[] = [];
+  for (const entry of past) {
+    const player = cardPlayer(entry);
+    if (!player) continue;
+    if (entry.endsWith(":done")) done[player - 1]++;
+    else {
+      passed[player - 1]++;
+      skipped.push(cardId(entry));
+    }
+  }
+  return { done, passed, skipped };
+};
+
 export const questionPool = (level: Level) =>
   QUESTIONS.filter(q => level === "random" || INTENSITY_LEVELS[level].includes(q.intensity));
 
@@ -55,7 +79,8 @@ export const truthOrDarePool = (pick: "truth" | "dare", level: Level, history: s
 // A random card: unseen first, then skipped ones, then any
 export const drawCard = (pool: Question[], history: string[], skipped: string[]): string => {
   const ids = pool.map(c => c.id);
-  const unseen = ids.filter(id => !history.includes(id));
+  const seen = history.map(cardId);
+  const unseen = ids.filter(id => !seen.includes(id));
   const again = ids.filter(id => skipped.includes(id));
   const from = unseen.length ? unseen : again.length ? again : ids;
   return from[Math.floor(Math.random() * from.length)];

@@ -7,9 +7,9 @@ import GameSetup, { type GameType, type PlayMode } from "@/components/GameSetup"
 import LottieBackground from "@/components/LottieBackground";
 import ChatOverlay from "@/components/ChatOverlay";
 import { useChat } from "@/hooks/useChat";
-import { CARD_BY_ID, CHOOSE, QUESTIONS, drawCard, questionPool, shuffle, truthOrDarePool, type Level, type Question } from "@/lib/questions";
+import { CARD_BY_ID, CHOOSE, END, QUESTIONS, cardId, cardPlayer, drawCard, questionPool, readScores, shuffle, truthOrDarePool, withResult, type Level, type Question } from "@/lib/questions";
 import { db } from "@/lib/firebase";
-import { doc, setDoc, updateDoc, onSnapshot, getDoc, type DocumentData } from "firebase/firestore";
+import { doc, setDoc, updateDoc, onSnapshot, getDoc } from "firebase/firestore";
 import { ArrowLeft, Share2, Bookmark, BookmarkCheck, Layers, Users, Flame, SkipForward, MessageCircle, X } from "lucide-react";
 
 const FILTERS = ["ALL", "FUN", "WHAT IF", "DEEP", "US", "LATE NIGHT"];
@@ -74,8 +74,6 @@ function Home() {
   const [gameStarted, setGameStarted] = useState(false);
   const [history, setHistory] = useState<string[]>([]);
   const [histPos, setHistPos] = useState(-1);
-  const [skipped, setSkipped] = useState<string[]>([]);
-  const [answeredCount, setAnsweredCount] = useState(0);
   const [flipped, setFlipped] = useState(false);
   const [player, setPlayer] = useState<1 | 2>(1);
   const [inviteText, setInviteText] = useState("Invite");
@@ -106,8 +104,6 @@ function Home() {
         setLevel(s.level);
         setHistory(s.history);
         setHistPos(s.histPos);
-        setSkipped(s.skipped);
-        setAnsweredCount(s.answeredCount);
         setOnlineRoomId(s.onlineRoomId);
         setIsHost(s.isHost);
       }
@@ -125,9 +121,9 @@ function Home() {
   useEffect(() => {
     if (!restored) return;
     try {
-      sessionStorage.setItem("bu_state2", JSON.stringify({ mode, saved, myName, p1, p2, gameType, gameStarted, player, playMode, level, history, histPos, skipped, answeredCount, onlineRoomId, isHost }));
+      sessionStorage.setItem("bu_state2", JSON.stringify({ mode, saved, myName, p1, p2, gameType, gameStarted, player, playMode, level, history, histPos, onlineRoomId, isHost }));
     } catch {}
-  }, [restored, mode, saved, myName, p1, p2, gameType, gameStarted, player, playMode, level, history, histPos, skipped, answeredCount, onlineRoomId, isHost]);
+  }, [restored, mode, saved, myName, p1, p2, gameType, gameStarted, player, playMode, level, history, histPos, onlineRoomId, isHost]);
 
   // ── The phone's Back button goes to the previous screen instead of leaving the site ──
   useEffect(() => {
@@ -144,18 +140,9 @@ function Home() {
   // Listen to Firestore for online rooms
   useEffect(() => {
     if (!onlineRoomId) return;
-    let prev: DocumentData | null = null;
     const unsub = onSnapshot(doc(db, "rooms", onlineRoomId), (docSnap) => {
       if (docSnap.exists()) {
         const data = docSnap.data();
-        // Both devices see every move here, so counting here keeps their scores equal.
-        // shortcut: moves made while a device is offline are not counted, store the scores in the room if that matters
-        if (prev && data.histPos > prev.histPos) {
-          const leftId: string = prev.history[prev.histPos];
-          if (data.player !== prev.player) setAnsweredCount(c => c + 1);
-          else if (leftId !== CHOOSE) setSkipped(s => s.includes(leftId) ? s : [...s, leftId]);
-        }
-        prev = data;
         if (data.p2 && data.p1) setGameStarted(true); // both joined
         setP1(data.p1 || "");
         if (data.p2) setP2(data.p2);
@@ -172,13 +159,17 @@ function Home() {
   // Derived
   const isTruthOrDare = history.length ? history[0] === CHOOSE : gameType === "truth-dare";
   const choosing = history[histPos] === CHOOSE;
-  const gameQ = CARD_BY_ID.get(history[histPos]) ?? null;
+  const ended = history[histPos] === END;
+  const gameQ = CARD_BY_ID.get(cardId(history[histPos])) ?? null;
+  const { done, passed, skipped } = readScores(history.slice(0, Math.max(histPos, 0)));
   const filtered = filter === "ALL" ? deck : deck.filter(q => q.displayCategory === filter);
   const browseQ = filtered[browseIdx] ?? null;
   const isSaved = (q: Question) => saved.some(s => s.id === q.id);
   const isMyTurn = !onlineRoomId || player === (isHost ? 1 : 2);
   const p1Label = p1.trim() || "Player 1";
   const p2Label = p2.trim() || "Player 2";
+  const totalDone = done[0] + done[1];
+  const passedWord = isTruthOrDare ? "passed" : "skipped";
   const [active, other] = player === 1 ? [p1Label, p2Label] : [p2Label, p1Label];
 
   const toggleSave = (q: Question) =>
@@ -198,30 +189,31 @@ function Home() {
     if (move.flipped !== undefined) setFlipped(move.flipped);
   };
 
-  const show = (id: string, nextPlayer: 1 | 2) =>
-    play({ history: [...history.slice(0, histPos + 1), id], histPos: histPos + 1, player: nextPlayer, flipped: false });
+  const show = (id: string, nextPlayer: 1 | 2, result?: "done" | "passed") => {
+    const current = history[histPos];
+    play({
+      history: [...history.slice(0, histPos), result ? withResult(current, player, result) : current, id],
+      histPos: histPos + 1, player: nextPlayer, flipped: false,
+    });
+  };
 
   const nextId = (skippedNow: string[]) => isTruthOrDare ? CHOOSE : drawCard(questionPool(level), history, skippedNow);
 
-  const nextGame = () => {
-    if (!onlineRoomId) setAnsweredCount(c => c + 1); // online moves are counted by the room listener
-    show(nextId(skipped), player === 1 ? 2 : 1);
-  };
+  const nextGame = () => show(nextId(skipped), player === 1 ? 2 : 1, "done");
 
   // Skip: the turn stays, and the skipped card can come back later
-  const skipGame = () => {
-    if (!gameQ) return;
-    const newSkipped = skipped.includes(gameQ.id) ? skipped : [...skipped, gameQ.id];
-    if (!onlineRoomId) setSkipped(newSkipped);
-    show(nextId(newSkipped), player);
-  };
+  const skipGame = () => { if (gameQ) show(nextId([...skipped, gameQ.id]), player, "passed"); };
 
-  const prevGame = () => play({ histPos: histPos - 1, player: player === 1 ? 2 : 1, flipped: false });
+  const prevGame = () => play({ histPos: histPos - 1, player: cardPlayer(history[histPos - 1]) ?? player, flipped: false });
 
   const choose = (pick: "truth" | "dare") =>
     show(drawCard(truthOrDarePool(pick, level, history, !!onlineRoomId), history, skipped), player);
 
   const firstId = () => isTruthOrDare ? CHOOSE : drawCard(questionPool(level), [], []);
+
+  const endGame = () => play({ history: [...history.slice(0, histPos + 1), END], histPos: histPos + 1 });
+  const keepPlaying = () => play({ histPos: histPos - 1 });
+  const playAgain = () => play({ history: [firstId()], histPos: 0, player: 1, flipped: false });
 
   const resetGame = () => {
     setGameStarted(false);
@@ -229,8 +221,6 @@ function Home() {
     setHistory([]);
     setHistPos(-1);
     setFlipped(false);
-    setSkipped([]);
-    setAnsweredCount(0);
     setPlayer(1);
     setChatOpen(false);
     setRoomError(null);
@@ -264,8 +254,6 @@ function Home() {
   const enterRoom = (roomId: string, host: boolean) => {
     // The invite is used up: a refresh should return to this room, not to the join form
     window.history.replaceState({ mode: "game" }, "", window.location.pathname);
-    setSkipped([]);
-    setAnsweredCount(0);
     setIsHost(host);
     setOnlineRoomId(roomId);
   };
@@ -321,8 +309,6 @@ function Home() {
   const startLocalGame = () => {
     setHistory([firstId()]);
     setHistPos(0);
-    setSkipped([]);
-    setAnsweredCount(0);
     setFlipped(false);
     setPlayer(1);
     setGameStarted(true);
@@ -455,7 +441,7 @@ function Home() {
     <>
       <main className="relative z-10 w-full overflow-x-clip max-w-[460px] short:max-w-[820px] px-5 pt-7 pb-12 flex flex-col items-center min-h-dvh mx-auto">
         <div className="heat-glow -z-10" style={{ "--heat": gameQ ? heatOf(gameQ) : "var(--heat-2)" } as React.CSSProperties} />
-        <button onClick={leaveGame} aria-label="Leave game" className={`${corner} left-2`}><ArrowLeft size={22} /></button>
+        {!ended && <button onClick={leaveGame} aria-label="Leave game" className={`${corner} left-2`}><ArrowLeft size={22} /></button>}
         {onlineRoomId && (
           <button onClick={() => setChatOpen(true)} aria-label={unreadCount ? `Open chat, ${unreadCount} unread` : "Open chat"} className={`${corner} right-2`}>
             <MessageCircle size={22} />
@@ -466,7 +452,28 @@ function Home() {
         )}
         <h1 className="text-[1.2rem] font-extrabold tracking-[0.1em] uppercase brand-gradient-text h-11 flex items-center mb-5">{isTruthOrDare ? "Truth or Dare" : "Between Us"}</h1>
 
-        <div className="w-full flex flex-col items-center gap-6 short:flex-row short:justify-center short:gap-10">
+        {ended ? (
+          <motion.section initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-[360px] my-auto py-6 text-center">
+            <div role="status">
+              <h2 className="font-serif text-[2.2rem] leading-tight font-light text-text-main text-balance mb-2">That was the two of you</h2>
+              <p className="text-text-muted mb-8">{totalDone === 1 ? "1 card" : `${totalDone} cards`} {isTruthOrDare ? "done" : "answered"} together.</p>
+            </div>
+            <dl className="grid grid-cols-2 gap-3 mb-8">
+              {([p1Label, p2Label]).map((name, i) => (
+                <div key={i} className={`min-w-0 rounded-2xl border px-4 py-6 ${i === 0 ? "bg-p1/15 border-p1/50 text-p1" : "bg-p2/15 border-p2/50 text-p2"}`}>
+                  <dt className="truncate text-[0.95rem]">{name}</dt>
+                  <dd className="text-[2.8rem] font-semibold leading-tight">{done[i]}</dd>
+                  <dd className="text-[0.85rem] text-text-muted">{isTruthOrDare ? "done" : "answered"}, {passed[i]} {passedWord}</dd>
+                </div>
+              ))}
+            </dl>
+            <div className="flex flex-col gap-3">
+              <button onClick={playAgain} className={`${pill} ${main}`}>Play again</button>
+              <button onClick={keepPlaying} className={`${pill} ${quiet}`}>Keep playing this game</button>
+              <button onClick={() => { resetGame(); goTo("splash"); }} className={`${pill} ${quiet}`}>Go home</button>
+            </div>
+          </motion.section>
+        ) : <div className="w-full flex flex-col items-center gap-6 short:flex-row short:justify-center short:gap-10">
           <div className="w-full max-w-[360px] flex flex-col items-center">
             {choosing ? (
               <motion.div key={histPos} initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} className="w-full text-center flex flex-col justify-center min-h-[clamp(300px,54dvh,500px)]">
@@ -515,13 +522,14 @@ function Home() {
                 <button key={p} aria-pressed={player === p} disabled={!isMyTurn} onClick={() => play({ player: p })}
                   className={`min-w-0 flex items-center justify-between gap-2 rounded-xl border px-4 py-3 transition-colors ${player === p ? p === 1 ? "bg-p1/15 border-p1/50 text-p1" : "bg-p2/15 border-p2/50 text-p2" : "bg-bg-panel border-card-border text-text-dim"}`}>
                   <span className="truncate text-[0.95rem]">{p === 1 ? p1Label : p2Label}</span>
-                  <span className="font-bold text-[1.1rem]">{p === 1 ? Math.ceil(answeredCount / 2) : Math.floor(answeredCount / 2)}</span>
+                  <span className="font-bold text-[1.1rem]">{done[p - 1]}</span>
                 </button>
               ))}
             </div>
-            <p className="text-center text-[0.8rem] text-text-dim">{answeredCount} {isTruthOrDare ? "done" : "answered"}, {skipped.length} {isTruthOrDare ? "passed" : "skipped"}</p>
+            <p className="text-center text-[0.8rem] text-text-dim">{totalDone} {isTruthOrDare ? "done" : "answered"}, {passed[0] + passed[1]} {passedWord}</p>
+            <button onClick={endGame} className="self-center text-[0.85rem] text-text-muted hover:text-text-main underline underline-offset-4 px-4 py-2 transition-colors">End game</button>
           </div>
-        </div>
+        </div>}
       </main>
 
       {onlineRoomId && (

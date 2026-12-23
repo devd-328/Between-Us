@@ -1,7 +1,7 @@
 // Run: node --test questions.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CARD_BY_ID, CHOOSE, QUESTIONS, drawCard, questionPool, shuffle, truthOrDarePool } from "./src/lib/questions.ts";
+import { CARD_BY_ID, CHOOSE, END, QUESTIONS, cardId, cardPlayer, drawCard, questionPool, readScores, shuffle, truthOrDarePool, withResult } from "./src/lib/questions.ts";
 
 const levels = (pool) => [...new Set(pool.map(c => c.intensity))].sort();
 
@@ -33,10 +33,20 @@ test("Truth or Dare rises in level, and online play has no in-person dares", () 
   assert(truthOrDarePool("truth", 3, rounds(1), false).every(c => c.category === "truth" && c.intensity === 3));
 });
 
+test("scores are read from the history", () => {
+  const past = [CHOOSE, withResult("truth-1-0", 1, "passed"), CHOOSE, withResult("dare-1-0", 1, "done"), withResult("deep-4-2", 2, "done"), "deep-4-3", END];
+  assert.deepEqual(readScores(past), { done: [1, 1], passed: [1, 0], skipped: ["truth-1-0"] });
+  // Leaving the same card again replaces its result
+  assert.equal(withResult(withResult("deep-4-2", 2, "done"), 1, "passed"), "deep-4-2:1:passed");
+  assert.equal(cardId("deep-4-2:1:passed"), "deep-4-2");
+  assert.equal(cardPlayer("deep-4-2"), undefined);
+});
+
 test("drawing prefers unseen cards, then skipped ones", () => {
   const pool = questionPool(2);
   const all = pool.map(c => c.id);
   assert.equal(drawCard(pool, all.slice(1), []), all[0]);
   assert.equal(drawCard(pool, all, [all[5]]), all[5]);
   assert(all.includes(drawCard(pool, all, [])));
+  assert.equal(drawCard(pool, all.slice(1).map(id => withResult(id, 1, "done")), []), all[0]);
 });

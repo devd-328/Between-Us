@@ -11,7 +11,8 @@ Statuses: **Works** (seen working in the browser on 2026-12-23), **Bug** (see [0
 | Setup: one device, new room, join room | Works |
 | Truth or Dare, one device and online | Works |
 | Question Cards, one device | Works |
-| Question Cards, online | Not tested since the redesign. Same room code as Truth or Dare |
+| Question Cards, online | Works |
+| End of game: each player's score, play again, keep playing, go home | Works, one device and online. Either player can end an online game |
 | Refresh and browser Back during a game | Works |
 | Online: card, turn and score sync | Works |
 | Chat, unread badge, chat button position | Works |
