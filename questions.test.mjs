@@ -1,7 +1,7 @@
 // Run: node --test questions.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CARD_BY_ID, CHOOSE, QUESTIONS, drawCard, questionPool, shuffle, truthOrDarePool } from "./src/lib/questions.ts";
+import { CARD_BY_ID, CHOOSE, END, QUESTIONS, drawCard, questionPool, scoreMove, shuffle, truthOrDarePool } from "./src/lib/questions.ts";
 
 const levels = (pool) => [...new Set(pool.map(c => c.intensity))].sort();
 
@@ -31,6 +31,17 @@ test("Truth or Dare rises in level, and online play has no in-person dares", () 
   assert(truthOrDarePool("dare", 2, rounds(1), false).some(c => c.category === "together"));
   assert(truthOrDarePool("dare", 2, rounds(1), true).every(c => c.category === "dare"));
   assert(truthOrDarePool("truth", 3, rounds(1), false).every(c => c.category === "truth" && c.intensity === 3));
+});
+
+test("a room change scores the right way", () => {
+  const at = (player, ...history) => ({ history, histPos: history.length - 1, player });
+  assert.equal(scoreMove(at(1, "a"), at(2, "a", "b")), "done");
+  assert.equal(scoreMove(at(1, "a"), at(1, "a", "b")), "passed");
+  assert.equal(scoreMove(at(1, CHOOSE), at(1, CHOOSE, "a")), null);
+  assert.equal(scoreMove(at(1, "a"), at(2, "a")), null); // handing over the turn
+  assert.equal(scoreMove(at(1, "a"), at(1, "a", END)), null);
+  assert.equal(scoreMove(at(1, "a", END), { ...at(1, "a", END), histPos: 0 }), null); // keep playing
+  assert.equal(scoreMove(at(2, "a", "b", END), at(1, "c")), "restart");
 });
 
 test("drawing prefers unseen cards, then skipped ones", () => {

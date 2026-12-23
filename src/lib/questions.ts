@@ -42,6 +42,19 @@ export const QUESTIONS = CARDS.filter(c => !isTruthOrDare(c));
 // A game whose history starts with it is Truth or Dare, so online rooms need no extra field.
 export const CHOOSE = "choose";
 
+// Takes the place of a card id once a player ends the game, so both devices show the summary
+export const END = "end";
+
+type Turn = { history: string[]; histPos: number; player: 1 | 2 };
+
+// What a change to an online room means for the score of the player whose turn it was
+export const scoreMove = (prev: Turn, next: Turn): "done" | "passed" | "restart" | null => {
+  if (prev.histPos > 0 && next.histPos === 0 && next.history.length === 1) return "restart";
+  if (next.histPos <= prev.histPos || next.history[next.histPos] === END) return null;
+  if (next.player !== prev.player) return "done";
+  return prev.history[prev.histPos] === CHOOSE ? null : "passed";
+};
+
 export const questionPool = (level: Level) =>
   QUESTIONS.filter(q => level === "random" || INTENSITY_LEVELS[level].includes(q.intensity));
 
