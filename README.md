@@ -1,113 +1,108 @@
 <div align="center">
-  
-  # 🌌 Between Us
-  
-  **A premium, dual-mode conversation engine designed to spark deep, funny, and unforgettable moments.**
 
-  <p align="center">
-    <img src="https://img.shields.io/badge/Next.js_15-000000?style=for-the-badge&logo=nextdotjs&logoColor=white" alt="Next.js" />
-    <img src="https://img.shields.io/badge/React_19-20232A?style=for-the-badge&logo=react&logoColor=61DAFB" alt="React" />
-    <img src="https://img.shields.io/badge/Tailwind_v4-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white" alt="Tailwind CSS" />
-    <img src="https://img.shields.io/badge/Firebase_11-FFCA28?style=for-the-badge&logo=firebase&logoColor=black" alt="Firebase" />
-    <img src="https://img.shields.io/badge/Agora_RTC-0096FF?style=for-the-badge&logo=agora&logoColor=white" alt="Agora" />
-    <img src="https://img.shields.io/badge/Framer_Motion_12-0055FF?style=for-the-badge&logo=framer&logoColor=white" alt="Framer Motion" />
-  </p>
+# Between Us
 
-  <br />
+**Truth or Dare and conversation cards for two, on one phone or far apart.**
 
-  ![App Preview](./public/how%20homepage%20is%20looking.jpeg)
-  
-  <div style="display: flex; gap: 10px; justify-content: center;">
-    <img src="./public/mobile%20view.png" width="30%" alt="Mobile View" />
-  </div>
+[**Play it now**](https://between-us-game-nine.vercel.app)
+
+![Next.js](https://img.shields.io/badge/Next.js_16-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)
+![React](https://img.shields.io/badge/React_19-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
+![TypeScript](https://img.shields.io/badge/TypeScript_5-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_4-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)
+![Firebase](https://img.shields.io/badge/Firebase_12-FFCA28?style=for-the-badge&logo=firebase&logoColor=black)
+![Agora](https://img.shields.io/badge/Agora_RTC-0096FF?style=for-the-badge&logo=agora&logoColor=white)
+
+<img src="docs/home.jpg" alt="Home screen with Truth or Dare, Question Cards and Browse" width="100%" />
+
+<img src="docs/setup.jpg" alt="Game setup with two names and four levels" width="30%" />
+<img src="docs/choose.jpg" alt="Choosing between a Truth card and a Dare card" width="30%" />
+<img src="docs/truth.jpg" alt="A revealed Truth card" width="30%" />
 
 </div>
 
----
+## Three ways to play
 
-## ✨ Overview
+| | What it is | Levels |
+|---|---|---|
+| **Truth or Dare** | Pick truth or dare, then reveal your card | Playful, Flirty, Fearless, or Rising, which gets braver as you play |
+| **Question Cards** | Take turns answering | Mild, Spicy, Deep, or Random |
+| **Browse** | Flip through the questions on your own | Filter by Fun, What If, Deep, Us or Late Night |
 
-**Between Us** is a high-fidelity web application crafted for Pakistani students and young adults to build deeper connections. It blends an intimate **dark-purple aesthetic** with modern **glassmorphism** and real-time communication tools. Whether you're exploring solo or engaging in a private session with a partner, the experience is designed to be immersive, responsive, and alive.
+The deck has 607 cards: 479 questions and 128 truths and dares. Every visit deals them in a new order, and a game shows unseen cards first.
 
----
+## Playing together
 
-## 🚀 Key Features
+- **On one device:** pass the phone back and forth.
+- **In an online room:** share a room code or invite link. Cards, turns and scores stay in sync, with chat and voice in the room.
+- **Pick up where you left off:** a refresh keeps your game.
 
-### 🎧 Real-Time Interaction
-- **Crystal Clear Voice**: Integrated **Agora RTC** for secure, low-latency audio calls directly within the app.
-- **Private Chat Overlay**: A sleek, persistent chat interface powered by **Firebase Firestore** for real-time messaging during gameplay.
-- **Synced Sessions**: Stay connected with your partner through synchronized room-based interactions.
+## Built with
 
-### 🔍 Browse Mode (Solo Exploration)
-- **Mood-Based Filtering**: Discover questions tailored to your vibe: `DEEP`, `FUN`, `US`, `WHAT IF`, and `LATE NIGHT`.
-- **Intelligent Tracking**: Dynamic progress indicators and "EXPLORED" markers help you keep track of your journey.
-- **Animated Navigation**: Smooth transitions and card discovery powered by Framer Motion.
+Next.js 16 (App Router), React 19, TypeScript and Tailwind CSS 4. Firestore syncs rooms and chat, Agora carries voice, and Framer Motion handles the movement.
 
-### 🎮 Game Mode (2-Player Duel)
-- **3D Interactive Cards**: Premium flip animations and physical card interactions.
-- **Personalized Turns**: Dynamic UI shifts between `Player 1` and `Player 2` with color-coded prompts and indicators.
-- **Lottie Backgrounds**: An immersive "Underwater Ocean" environment with animated fish and turtles for a calming atmosphere.
+## Run it locally
 
----
+You need Node.js 20.9 or later, a Firebase project with Firestore, and an Agora project.
 
-## 🛠️ Tech Stack
+```bash
+git clone https://github.com/devd-328/Between-Us.git
+cd Between-Us
+npm install
+```
 
-- **Core**: [Next.js 15](https://nextjs.org/) & [React 19](https://react.dev/)
-- **Styling**: [Tailwind CSS v4](https://tailwindcss.com/) (CSS-first configuration)
-- **Real-time**: [Agora SDK](https://www.agora.io/) (Voice) & [Firebase Firestore](https://firebase.google.com/) (Chat)
-- **Motion**: [Framer Motion 12](https://www.framer.com/motion/) & [Lottie React](https://lottiefiles.com/)
-- **UI Components**: [shadcn/ui](https://ui.shadcn.com/) & [Animate-UI](https://animate.style/)
+Create `.env.local`:
 
----
+```env
+NEXT_PUBLIC_FIREBASE_API_KEY=
+NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=
+NEXT_PUBLIC_FIREBASE_PROJECT_ID=
+NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=
+NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=
+NEXT_PUBLIC_FIREBASE_APP_ID=
+NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID=
 
-## 💻 Getting Started
+NEXT_PUBLIC_AGORA_APP_ID=
+# Server only. Never add NEXT_PUBLIC_ to this one.
+AGORA_APP_CERTIFICATE=
+```
 
-### Prerequisites
-- Node.js 20+ 
-- Firebase Project
-- Agora App ID
+Publish `firestore.rules` to your Firebase project, then start the app:
 
-### Installation
+```bash
+npm run dev
+```
 
-1. **Clone & Install**:
-   ```bash
-   git clone https://github.com/devd-328/Between-Us.git
-   cd Between-Us
-   npm install
-   ```
+Open http://localhost:3000. The cards ship with the app, so one-device games and Browse do not read from the database.
 
-2. **Environment Variables**:
-   Create a `.env.local` file in the root directory and add your credentials:
-   ```env
-   # Firebase
-   NEXT_PUBLIC_FIREBASE_API_KEY=your_api_key
-   NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=your_auth_domain
-   NEXT_PUBLIC_FIREBASE_PROJECT_ID=your_project_id
-   NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=your_storage_bucket
-   NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=your_sender_id
-   NEXT_PUBLIC_FIREBASE_APP_ID=your_app_id
-   
-   # Agora
-   NEXT_PUBLIC_AGORA_APP_ID=your_agora_app_id
-   ```
+## Tests
 
-3. **Run Development Server**:
-   ```bash
-   npm run dev
-   ```
+```bash
+node --test questions.test.mjs
+```
 
----
+The Firestore rules have their own tests, which run in a local emulator and need Java 21 or later:
 
-## 📂 Project Highlights
+```bash
+npx firebase-tools@15 emulators:exec --only firestore --project demo-between-us "node --test firestore.rules.test.mjs"
+```
 
-- **`src/components/ChatOverlay.tsx`**: The core real-time messaging interface.
-* **`src/components/VoiceControls.tsx`**: Agora RTC call management.
-* **`src/components/LottieBackground.tsx`**: Dynamic animated environments.
-* **`src/app/globals.css`**: The central design system and glassmorphism definitions.
+## Where things are
 
----
+| Path | What it holds |
+|---|---|
+| `src/app/page.tsx` | Screens and game logic |
+| `src/components/` | Card, game setup, chat and voice |
+| `src/lib/deck.json` | Every card. Only add new ones at the end of a list, because rooms store positions |
+| `firestore.rules` | What the app may read and write |
+| `brain/` | Project notes, decisions and plan |
+
+## What's next
+
+See the [open issues](https://github.com/devd-328/Between-Us/issues).
 
 <div align="center">
-  <p><i>"Bridging the distance, one question at a time."</i></p>
-  <b>Built with ❤️ for GatherPK</b>
+
+Built with ❤️ for GatherPK
+
 </div>

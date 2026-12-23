@@ -22,7 +22,7 @@ This folder is the single source of truth for the project. If something is not h
 | [07-DECISIONS.md](07-DECISIONS.md) | What was decided and why |
 | [08-PROGRESS.md](08-PROGRESS.md) | Change log and known issues |
 
-[PRD.md](../PRD.md) and [README.md](../README.md) are older and partly out of date. Where they disagree with this folder, this folder wins.
+[PRD.md](../PRD.md) is older and partly out of date. Where it disagrees with this folder, this folder wins.
 
 ## Status tags
 
