@@ -4,13 +4,15 @@
 
 ## Modes
 
-- **Browse:** one person flips through the cards, filters by category, and saves favourites.
-- **Game, local:** two people share one device and take turns.
-- **Game, online:** two people on their own devices join a room by code or link, with synced cards, text chat and voice.
+- **Truth or Dare:** two players. The active player picks truth or dare, then does it or passes.
+- **Question Cards:** two players take turns answering.
+- **Browse:** one person flips through the question cards, filters by category, and saves favourites.
+
+Both games work on one device, or online: each player on their own device in a shared room, with synced cards, text chat and voice.
 
 ## In scope today
 
-- English questions, two players, no accounts.
+- English cards, two players, no accounts. Romantic at most, nothing sexual.
 
 ## Live site
 
@@ -18,7 +20,6 @@ https://between-us-game-nine.vercel.app, on Vercel. Last production deployment r
 
 ## Open questions
 
-- [TBD] The next goal: fix, redesign, add features, or launch.
 - [TBD] Whether anyone is using the live site.
 - [TBD] The main audience, if it should be narrower than "friends, partners, and strangers".
 - [TBD] What counts as success.

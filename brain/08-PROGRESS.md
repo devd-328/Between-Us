@@ -4,6 +4,7 @@
 
 Newest first.
 
+- **2026-12-23:** Built Truth or Dare with 128 cards, grew the questions from 299 to 479 and completed the unfinished ones, redesigned the cards and screens, and reworked setup and the Back button. Fixed held-back updates in Safari's engine. Tested in three browser engines against a local emulator. Voice still not tested. Not deployed.
 - **2026-12-23:** Fixed the known bugs: repeats and blanks, intensity buttons, back arrow, chat button, online scores, online refresh, room error messages, same names in chat, flip back, and the "Copied!" message. Closing the chat panel no longer unmounts the voice call. Hid question numbers and made questions random on every visit. Updated Next.js to 16.5.3 and ran `npm audit fix` (38 findings down to 4). Tested in the browser with two tabs on a local emulator. Voice was not tested. Not committed or deployed.
 - **2026-12-23:** Played a two-player online game on the live site under the new rules: create, invite link, sync and chat work. Voice was not joined. Test room `IYUK2` can be deleted in the Firebase console.
 - **2026-12-23:** The owner published the new Firestore rules. Checked live: questions load; listing rooms and deleting anything are refused.
@@ -13,7 +14,7 @@ Newest first.
 
 ## Known issues
 
-1. **Firestore still holds repeated and blank questions** (788 documents, 299 different questions). The app filters them out.
+1. **The unused `questions` collection in Firestore still has repeats and blanks.** It has no effect on the app.
 2. **One lint error,** in the unused `stars.tsx`.
 3. **Online scores can differ** if a device misses moves while offline or refreshing.
 
@@ -21,5 +22,5 @@ Newest first.
 
 - Security fixes are pending. Details are kept out of this public repository.
 - Old rooms and messages are never deleted.
-- `page.tsx` holds the whole app in about 740 lines.
+- `page.tsx` holds most of the app in about 600 lines.
 - Unused files are listed in [03-ARCHITECTURE.md](03-ARCHITECTURE.md).

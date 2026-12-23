@@ -4,6 +4,10 @@ Newest first. Add the date, the decision and the reason.
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-23 | [CONFIRMED] Dares are romantic at most, cards are in English, and the look stays night sky | The owner chose |
+| 2026-12-23 | Cards live in the app, not Firestore | About 63 visits a day could use up the free reads. The games on one device now need no database |
+| 2026-12-23 | No cron job | Neither Vercel nor Firestore was found to pause for inactivity. Vercel pauses for too much use, which a cron job adds to |
+| 2026-12-23 | Truth or Dare is marked by `choose` in the room history | Works with the live database rules |
 | 2026-12-23 | [CONFIRMED] Hide question numbers, and show random questions on every visit | The owner asked |
 | 2026-12-23 | [ASSUMED] Mild is levels 1 and 2, Spicy is 3, Deep is 4 and 5 | Every question belongs to one button, and the database rules stay the same |
 | 2026-12-23 | A refresh during a game returns to the same card | Otherwise a refresh would lose the game. New games start random |
