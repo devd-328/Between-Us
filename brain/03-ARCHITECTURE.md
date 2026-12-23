@@ -15,6 +15,7 @@ Installed versions: Next.js 16.5.3 (App Router, React Compiler on), React 19.2.4
 | `src/components/TryCard.tsx` | The card visitors can flip on the landing page |
 | `src/components/FeedbackForm.tsx` | Saves feedback to Firestore and emails it. Shows an error only when both fail |
 | `src/app/api/feedback/route.ts` | Emails feedback through Gmail. Takes 5 messages per visitor every 10 minutes, on each server instance |
+| `src/lib/feedbackEmail.ts` | The design of that email, and the ready-written reply its button opens. Tested by `feedback-email.test.mjs` |
 | `src/lib/contact.ts` | The owner's public contact links |
 | `src/app/layout.tsx` | Fonts and page metadata |
 | `src/app/globals.css` | Colour tokens and brand styles |

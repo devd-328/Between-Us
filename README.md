@@ -90,7 +90,7 @@ Otherwise open http://localhost:3000. The cards ship with the app, so one-device
 ## Tests
 
 ```bash
-node --test questions.test.mjs
+node --test questions.test.mjs feedback-email.test.mjs
 ```
 
 The Firestore rules have their own tests, which run in a local emulator and need Java 21 or later:

@@ -1,5 +1,6 @@
 import nodemailer from "nodemailer";
 import { KINDS } from "@/lib/contact";
+import { feedbackEmail } from "@/lib/feedbackEmail";
 
 // Feedback is also saved in Firestore, so an email that is refused here is not lost
 const LIMIT = 5;
@@ -42,10 +43,7 @@ export async function POST(request: Request) {
     await nodemailer.createTransport({ service: "gmail", auth: { user, pass } }).sendMail({
       from: { name: "Between Us feedback", address: user },
       to: process.env.CONTACT_EMAIL || user,
-      // Lets you answer with the Reply button when they left an email address
-      replyTo: /^[^\s@<>,;:"]+@[^\s@<>,;:"]+\.[^\s@<>,;:"]+$/.test(contact) ? contact : undefined,
-      subject: `Between Us feedback: ${kind.l}`,
-      text: `${message}\n\n---\nAbout: ${kind.l}\nReply to: ${contact || "not given"}`,
+      ...feedbackEmail({ kind, message, contact }),
     });
   } catch (e) {
     console.error("Feedback email: not sent", e);

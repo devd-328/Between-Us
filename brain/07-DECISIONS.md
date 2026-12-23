@@ -4,6 +4,7 @@ Newest first. Add the date, the decision and the reason.
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-23 | The reply is a button that opens a ready-written email. Visitors get no automatic email | Anyone could type a stranger's address into the form and have the site email them |
 | 2026-12-23 | [CONFIRMED] Email every feedback message to the owner, with Nodemailer through Gmail | The owner asked. Same setup as devdas.tech |
 | 2026-12-23 | [CONFIRMED] Never show the number of cards anywhere | The owner will keep adding cards |
 | 2026-12-23 | [CONFIRMED] Add a landing page with a Play button, and a feedback page with the owner's portfolio | The owner asked |
