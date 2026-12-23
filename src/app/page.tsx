@@ -38,7 +38,7 @@ export default function LandingPage() {
         </section>
 
         <section className="py-16 grid gap-x-12 gap-y-8 md:grid-cols-[1fr_1.6fr]">
-          <h2 className={heading}>607 cards, three ways to use them</h2>
+          <h2 className={heading}>Three ways to play</h2>
           <dl className="divide-y divide-card-border border-y border-card-border">
             {GAMES.map(({ name, text }) => (
               <div key={name} className="py-5 sm:flex sm:gap-6">

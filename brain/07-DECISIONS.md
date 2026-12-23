@@ -4,6 +4,7 @@ Newest first. Add the date, the decision and the reason.
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-23 | [CONFIRMED] Never show the number of cards anywhere | The owner will keep adding cards |
 | 2026-12-23 | [CONFIRMED] Add a landing page with a Play button, and a feedback page with the owner's portfolio | The owner asked |
 | 2026-12-23 | [ASSUMED] Feedback is saved in Firestore, with email as the fallback | No new service, package or key |
 | 2026-12-23 | [ASSUMED] The feedback page uses the contact links already public on devdas.tech, without the phone number | Nothing new is made public |

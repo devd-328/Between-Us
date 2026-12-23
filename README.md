@@ -29,7 +29,7 @@
 | **Question Cards** | Take turns answering | Mild, Spicy, Deep, or Random |
 | **Browse** | Flip through the questions on your own | Filter by Fun, What If, Deep, Us or Late Night |
 
-The deck has 607 cards: 479 questions and 128 truths and dares. Every visit deals them in a new order, and a game shows unseen cards first.
+Every visit deals the cards in a new order, and a game shows unseen cards first.
 
 ## Playing together
 
