@@ -16,6 +16,6 @@ Statuses: **Works** (seen working in the browser on 2026-12-23), **Bug** (see [0
 | Refresh and browser Back during a game | Works |
 | Online: card, turn and score sync | Works |
 | Chat, unread badge, chat button position | Works |
-| Voice call, mute, speaker | Not tested. The call should now survive closing the chat panel |
+| Voice call, mute, speaker | Was silent, fixed 2026-12-23 and not deployed. Needs a real call between two phones. The call should survive closing the chat panel |
 | Screen sizes | Home and game checked from 320px to 1920px, and a phone on its side |
 | Browsers | Chrome, Firefox and Safari engines, on a PC. No real iPhone or Android phone yet |

@@ -6,7 +6,7 @@ last_updated: 2026-12-23
 
 This folder is the single source of truth for the project. If something is not here or in the code, it is not a fact.
 
-**Right now:** Truth or Dare, a 607-card deck, the new look and the new flow are merged into `main` (pull request 3). Open work is in the GitHub issues. Next: the owner tries it and reads the new cards, then anonymous sign-in (step 1 of [06-PLAN.md](06-PLAN.md)).
+**Right now:** Truth or Dare, a 607-card deck, the new look and the new flow are merged into `main` (pull request 3). A fix for silent voice calls is waiting to be merged and tried on two phones. Open work is in the GitHub issues. Next: the owner tries it and reads the new cards, then anonymous sign-in (step 1 of [06-PLAN.md](06-PLAN.md)).
 
 ## Files in this folder
 
