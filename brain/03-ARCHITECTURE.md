@@ -25,8 +25,6 @@ Installed versions: Next.js 16.5.3 (App Router, React Compiler on), React 19.2.4
 | `firestore.rules.test.mjs` | Tests the rules in a local emulator |
 | `parser.js`, `seed.js` | Old import scripts. The app no longer reads questions from Firestore |
 
-Not used by the app: `QuestionCard.tsx`, `DUMMY_QUESTIONS` in `src/lib/questions.ts`, `animate-ui/components/community/flip-card.tsx`, its demo, `animate-ui/components/backgrounds/stars.tsx`, `ui/button.tsx` (only the unused flip card imports it), and `prototype.html`.
-
 ## Screens
 
 There is one route, `/`. The `mode` state switches between `splash`, `browse` and `game`. An invite link is `/?room=CODE`, which opens the join form with the code filled in. The browser Back button moves between screens.

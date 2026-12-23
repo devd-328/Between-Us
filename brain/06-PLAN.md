@@ -18,7 +18,7 @@
 
 - [x] **7. Truth or Dare, more cards, new look, better flow** (2026-12-23)
 - [ ] **8. Owner reads the new cards** in `src/lib/deck.json` and tries both games on real phones.
-- [ ] **9. Delete unused files,** if the owner agrees.
+- [x] **9. Delete unused files** (2026-12-23)
 
 ## After that
 
