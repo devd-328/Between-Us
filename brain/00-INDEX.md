@@ -6,7 +6,7 @@ last_updated: 2026-12-23
 
 This folder is the single source of truth for the project. If something is not here or in the code, it is not a fact.
 
-**Right now:** The known bugs are fixed, question numbers are hidden, questions are random on every visit, and Next.js is updated. None of this is committed or deployed yet. Next: the owner reviews it, then anonymous sign-in (step 1 of [06-PLAN.md](06-PLAN.md)).
+**Right now:** Truth or Dare, a 607-card deck, the new look and the new flow are built on the `truth-or-dare` branch. Not deployed. Next: the owner tries it and reads the new cards, then anonymous sign-in (step 1 of [06-PLAN.md](06-PLAN.md)).
 
 ## Files in this folder
 

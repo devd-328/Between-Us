@@ -1,47 +1,72 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { motion } from "framer-motion";
-import FlipCard from "@/components/FlipCard";
-import QuestionCard from "@/components/QuestionCard";
+import { motion, MotionConfig } from "framer-motion";
+import FlipCard, { heatOf } from "@/components/FlipCard";
+import GameSetup, { type GameType, type PlayMode } from "@/components/GameSetup";
 import LottieBackground from "@/components/LottieBackground";
 import ChatOverlay from "@/components/ChatOverlay";
 import { useChat } from "@/hooks/useChat";
-import { Question, INTENSITY_LEVELS, cleanQuestions, shuffle } from "@/lib/questions";
+import { CARD_BY_ID, CHOOSE, QUESTIONS, drawCard, questionPool, shuffle, truthOrDarePool, type Level, type Question } from "@/lib/questions";
 import { db } from "@/lib/firebase";
-import { collection, getDocs, doc, setDoc, updateDoc, onSnapshot, getDoc, type DocumentData } from "firebase/firestore";
-import { ArrowLeft, Share2, Loader2, Bookmark, BookmarkCheck, Layers, Users, Flame, Globe2, SkipForward, MessageCircle } from "lucide-react";
+import { doc, setDoc, updateDoc, onSnapshot, getDoc, type DocumentData } from "firebase/firestore";
+import { ArrowLeft, Share2, Bookmark, BookmarkCheck, Layers, Users, Flame, SkipForward, MessageCircle, X } from "lucide-react";
 
-// Map raw DB category → display label
-const CAT_MAP: Record<string, string> = {
-  icebreakers: "FUN",
-  funny: "FUN",
-  deep: "DEEP",
-  relationship: "US",
-  hypothetical: "WHAT IF",
-  "late-night": "LATE NIGHT",
-};
+const FILTERS = ["ALL", "FUN", "WHAT IF", "DEEP", "US", "LATE NIGHT"];
 
-const FILTERS = ["ALL", "DEEP", "FUN", "US", "WHAT IF", "LATE NIGHT"];
+const HOME = [
+  { id: "truth-dare", icon: Flame, title: "Truth or Dare", text: "Pick one. It gets braver every round." },
+  { id: "questions", icon: Users, title: "Question Cards", text: "Take turns, two players, one deck." },
+  { id: "browse", icon: Layers, title: "Browse", text: "Flip through the cards on your own." },
+] as const;
+
+// A small rule under each revealed question, so the listening player has a part too
+const TWISTS = [
+  (a: string, b: string) => `${b}, guess what ${a} will say first.`,
+  (a: string) => `${a}, say the first thing that comes to mind.`,
+  (_: string, b: string) => `${b} gets one follow-up question.`,
+  (a: string, b: string) => `When ${a} is done, ${b} answers it too.`,
+  (a: string, b: string) => `${b}, is ${a} telling the whole truth?`,
+];
 
 type Mode = "splash" | "browse" | "game";
+type Move = Partial<{ history: string[]; histPos: number; player: 1 | 2; flipped: boolean }>;
 
 const generateRoomId = () => Math.random().toString(36).substring(2, 7).padEnd(5, "0").toUpperCase();
 
-export default function Home() {
-  const [all, setAll] = useState<Question[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+const pill = "text-[0.85rem] border rounded-full px-3 min-[360px]:px-4 py-3 whitespace-nowrap transition-colors flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed";
+const quiet = "border-card-border text-text-muted hover:text-text-main hover:border-text-dim";
+const main = "brand-gradient border-transparent text-white font-medium shadow-[0_0_20px_rgba(123,107,191,0.3)]";
+const corner = "absolute top-6 z-20 text-text-dim hover:text-text-main transition-colors p-3 rounded-full hover:bg-white/5";
 
-  // ── All persisted state starts with safe SSR defaults ──
-  // sessionStorage is ONLY read inside useEffect (client-side), never in useState().
+export default function Page() {
+  return (
+    <MotionConfig reducedMotion="user">
+      <LottieBackground />
+      <Home />
+    </MotionConfig>
+  );
+}
+
+function Home() {
   const [mode, setMode] = useState<Mode>("splash");
   const [restored, setRestored] = useState(false);
 
   // Browse state
+  const [deck, setDeck] = useState<Question[]>([]);
   const [filter, setFilter] = useState("ALL");
   const [browseIdx, setBrowseIdx] = useState(0);
+  const [browseFlipped, setBrowseFlipped] = useState(false);
   const [saved, setSaved] = useState<Question[]>([]);
+
+  // Setup state
+  const [gameType, setGameType] = useState<GameType>("questions");
+  const [playMode, setPlayMode] = useState<PlayMode>("local");
+  const [level, setLevel] = useState<Level>("random");
+  const [myName, setMyName] = useState("");
+  const [roomIdInput, setRoomIdInput] = useState("");
+  const [onlineLoading, setOnlineLoading] = useState(false);
+  const [roomError, setRoomError] = useState<string | null>(null);
 
   // Game state
   const [p1, setP1] = useState("");
@@ -50,38 +75,35 @@ export default function Home() {
   const [history, setHistory] = useState<string[]>([]);
   const [histPos, setHistPos] = useState(-1);
   const [skipped, setSkipped] = useState<string[]>([]);
-  const [answeredCount, setAnsweredCount] = useState(0); // only increments on Next, never on skip/prev
+  const [answeredCount, setAnsweredCount] = useState(0);
   const [flipped, setFlipped] = useState(false);
   const [player, setPlayer] = useState<1 | 2>(1);
   const [inviteText, setInviteText] = useState("Invite");
-
-  // Multi-player state
-  const [playMode, setPlayMode] = useState<"local" | "online">("local");
-  const [intensityPref, setIntensityPref] = useState<1 | 2 | 3 | "random">("random");
-  const [roomIdInput, setRoomIdInput] = useState("");
   const [onlineRoomId, setOnlineRoomId] = useState<string | null>(null);
   const [isHost, setIsHost] = useState(true);
-  const [onlineLoading, setOnlineLoading] = useState(false);
-  const [roomError, setRoomError] = useState<string | null>(null);
   const [chatOpen, setChatOpen] = useState(false);
 
   const { messages, unreadCount } = useChat(onlineRoomId, chatOpen);
 
   // ── Restore from sessionStorage on first client render ──
-  /* eslint-disable react-hooks/set-state-in-effect -- must run after hydration, the server has no sessionStorage */
+  /* eslint-disable react-hooks/set-state-in-effect -- must run after hydration, the server has no sessionStorage or shuffle */
   useEffect(() => {
+    setDeck(shuffle(QUESTIONS));
+    const room = new URLSearchParams(window.location.search).get("room");
     try {
-      const s = JSON.parse(sessionStorage.getItem("bu_state") ?? "{}");
+      const s = JSON.parse(sessionStorage.getItem("bu_state2") ?? "{}");
       if (s.saved) setSaved(s.saved);
-      if (s.p1) setP1(s.p1);
-      if (s.p2) setP2(s.p2);
+      if (s.myName) setMyName(s.myName);
       // An invite link always wins over the game this tab was in
-      if (s.mode && !new URLSearchParams(window.location.search).has("room")) {
+      if (s.mode && !room) {
         setMode(s.mode);
+        setP1(s.p1);
+        setP2(s.p2);
+        setGameType(s.gameType);
         setGameStarted(s.gameStarted);
         setPlayer(s.player);
         setPlayMode(s.playMode);
-        setIntensityPref(s.intensityPref);
+        setLevel(s.level);
         setHistory(s.history);
         setHistPos(s.histPos);
         setSkipped(s.skipped);
@@ -90,6 +112,11 @@ export default function Home() {
         setIsHost(s.isHost);
       }
     } catch { /* ignore private/incognito */ }
+    if (room) {
+      setPlayMode("join");
+      setRoomIdInput(room.toUpperCase().slice(0, 5));
+      setMode("game");
+    }
     setRestored(true);
   }, []);
   /* eslint-enable react-hooks/set-state-in-effect */
@@ -98,37 +125,21 @@ export default function Home() {
   useEffect(() => {
     if (!restored) return;
     try {
-      sessionStorage.setItem("bu_state", JSON.stringify({ mode, saved, p1, p2, gameStarted, player, playMode, intensityPref, history, histPos, skipped, answeredCount, onlineRoomId, isHost }));
+      sessionStorage.setItem("bu_state2", JSON.stringify({ mode, saved, myName, p1, p2, gameType, gameStarted, player, playMode, level, history, histPos, skipped, answeredCount, onlineRoomId, isHost }));
     } catch {}
-  }, [restored, mode, saved, p1, p2, gameStarted, player, playMode, intensityPref, history, histPos, skipped, answeredCount, onlineRoomId, isHost]);
+  }, [restored, mode, saved, myName, p1, p2, gameType, gameStarted, player, playMode, level, history, histPos, skipped, answeredCount, onlineRoomId, isHost]);
 
+  // ── The phone's Back button goes to the previous screen instead of leaving the site ──
   useEffect(() => {
-    (async () => {
-      try {
-        const snap = await getDocs(collection(db, "questions"));
-        const qs: Question[] = [];
-        snap.forEach(d => {
-          const data = d.data();
-          const cat: string = data.category ?? "other";
-          qs.push({ id: d.id, text: data.text ?? "", category: cat, intensity: data.intensity ?? 1, displayCategory: CAT_MAP[cat] ?? (cat ? String(cat).toUpperCase() : "UNKNOWN") });
-        });
-        setAll(shuffle(cleanQuestions(qs)));
-
-        // URL params override session (e.g. online invite link)
-        const params = new URLSearchParams(window.location.search);
-        const room = params.get("room");
-        if (room) {
-          setPlayMode("online");
-          setRoomIdInput(room.toUpperCase());
-          setMode("game");
-        }
-      } catch (e) {
-        setError((e as Error).message);
-      } finally {
-        setLoading(false);
-      }
-    })();
+    const onPop = (e: PopStateEvent) => setMode(e.state?.mode ?? "splash");
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
   }, []);
+  const goTo = (m: Mode) => {
+    window.history.pushState({ mode: m }, "");
+    setMode(m);
+    window.scrollTo(0, 0);
+  };
 
   // Listen to Firestore for online rooms
   useEffect(() => {
@@ -142,7 +153,7 @@ export default function Home() {
         if (prev && data.histPos > prev.histPos) {
           const leftId: string = prev.history[prev.histPos];
           if (data.player !== prev.player) setAnsweredCount(c => c + 1);
-          else setSkipped(s => s.includes(leftId) ? s : [...s, leftId]);
+          else if (leftId !== CHOOSE) setSkipped(s => s.includes(leftId) ? s : [...s, leftId]);
         }
         prev = data;
         if (data.p2 && data.p1) setGameStarted(true); // both joined
@@ -152,115 +163,98 @@ export default function Home() {
         setHistPos(data.histPos ?? -1);
         setFlipped(data.flipped || false);
         setPlayer(data.player || 1);
-        if (data.intensityPref) setIntensityPref(data.intensityPref);
+        if (data.intensityPref) setLevel(data.intensityPref);
       }
     });
     return () => unsub();
   }, [onlineRoomId]);
 
   // Derived
-  const filtered = filter === "ALL" ? all : all.filter(q => (q.displayCategory ?? "") === filter);
+  const isTruthOrDare = history.length ? history[0] === CHOOSE : gameType === "truth-dare";
+  const choosing = history[histPos] === CHOOSE;
+  const gameQ = CARD_BY_ID.get(history[histPos]) ?? null;
+  const filtered = filter === "ALL" ? deck : deck.filter(q => q.displayCategory === filter);
   const browseQ = filtered[browseIdx] ?? null;
-  const gameQ = histPos >= 0 && history.length ? all.find(q => q.id === history[histPos]) ?? null : null;
-  const isSavedBrowse = browseQ ? saved.some(s => s.id === browseQ.id) : false;
-  const isSavedGame = gameQ ? saved.some(s => s.id === gameQ.id) : false;
+  const isSaved = (q: Question) => saved.some(s => s.id === q.id);
+  const isMyTurn = !onlineRoomId || player === (isHost ? 1 : 2);
+  const p1Label = p1.trim() || "Player 1";
+  const p2Label = p2.trim() || "Player 2";
+  const [active, other] = player === 1 ? [p1Label, p2Label] : [p2Label, p1Label];
 
   const toggleSave = (q: Question) =>
     setSaved(prev => prev.some(s => s.id === q.id) ? prev.filter(s => s.id !== q.id) : [...prev, q]);
 
-  const getNextAvailableId = (currentHistory: string[], desiredIntensity: 1 | 2 | 3 | "random", currentSkipped: string[] = []) => {
-    const validIds = all
-      .filter(q => desiredIntensity === "random" || INTENSITY_LEVELS[desiredIntensity].includes(q.intensity))
-      .map(q => q.id);
-    // Prefer questions that haven't been seen OR were skipped (second chance)
-    const unseen  = validIds.filter(id => !currentHistory.includes(id));
-    const skippedAvail = currentSkipped.filter(id => validIds.includes(id));
-    const pool = unseen.length ? unseen : (skippedAvail.length ? skippedAvail : validIds);
-    return pool[Math.floor(Math.random() * pool.length)] ?? (all[0]?.id ?? "");
+  const showBrowse = (idx: number) => { setBrowseIdx(idx); setBrowseFlipped(false); };
+
+  // Every change to a running game goes through here: to the room when online, to this device when not
+  const play = (move: Move) => {
+    if (onlineRoomId) {
+      updateDoc(doc(db, "rooms", onlineRoomId), move).catch(console.error);
+      return;
+    }
+    if (move.history) setHistory(move.history);
+    if (move.histPos !== undefined) setHistPos(move.histPos);
+    if (move.player) setPlayer(move.player);
+    if (move.flipped !== undefined) setFlipped(move.flipped);
   };
+
+  const show = (id: string, nextPlayer: 1 | 2) =>
+    play({ history: [...history.slice(0, histPos + 1), id], histPos: histPos + 1, player: nextPlayer, flipped: false });
+
+  const nextId = (skippedNow: string[]) => isTruthOrDare ? CHOOSE : drawCard(questionPool(level), history, skippedNow);
 
   const nextGame = () => {
     if (!onlineRoomId) setAnsweredCount(c => c + 1); // online moves are counted by the room listener
-    updateFlipped(false);
-    setTimeout(() => {
-      const next = getNextAvailableId(history, intensityPref, skipped);
-      const newH = [...history.slice(0, histPos + 1), next];
-      const newPlayer = player === 1 ? 2 : 1;
-
-      if (onlineRoomId) {
-        updateDoc(doc(db, "rooms", onlineRoomId), {
-          history: newH,
-          histPos: newH.length - 1,
-          player: newPlayer,
-          flipped: false
-        });
-      } else {
-        setHistory(newH);
-        setHistPos(newH.length - 1);
-        setPlayer(newPlayer);
-      }
-    }, 400);
+    show(nextId(skipped), player === 1 ? 2 : 1);
   };
 
-  // Skip: advance question without toggling turn; skipped question re-enters the pool
+  // Skip: the turn stays, and the skipped card can come back later
   const skipGame = () => {
-    if (gameQ && !onlineRoomId) setSkipped(prev => prev.includes(gameQ.id) ? prev : [...prev, gameQ.id]);
-    updateFlipped(false);
-    setTimeout(() => {
-      const newSkipped = gameQ ? [...skipped, gameQ.id] : skipped;
-      const next = getNextAvailableId(history, intensityPref, newSkipped);
-      const newH = [...history.slice(0, histPos + 1), next];
-      if (onlineRoomId) {
-        updateDoc(doc(db, "rooms", onlineRoomId), { history: newH, histPos: newH.length - 1, flipped: false });
-      } else {
-        setHistory(newH);
-        setHistPos(newH.length - 1);
-        // player turn does NOT change on skip
-      }
-    }, 400);
+    if (!gameQ) return;
+    const newSkipped = skipped.includes(gameQ.id) ? skipped : [...skipped, gameQ.id];
+    if (!onlineRoomId) setSkipped(newSkipped);
+    show(nextId(newSkipped), player);
   };
 
-  const prevGame = () => {
-    if (histPos > 0) {
-      updateFlipped(false);
-      setTimeout(() => {
-        const newPlayer = player === 1 ? 2 : 1;
-        if (onlineRoomId) {
-          updateDoc(doc(db, "rooms", onlineRoomId), {
-            histPos: histPos - 1,
-            player: newPlayer,
-            flipped: false
-          });
-        } else {
-          setHistPos(h => h - 1);
-          setPlayer(newPlayer);
-        }
-      }, 400);
-    }
+  const prevGame = () => play({ histPos: histPos - 1, player: player === 1 ? 2 : 1, flipped: false });
+
+  const choose = (pick: "truth" | "dare") =>
+    show(drawCard(truthOrDarePool(pick, level, history, !!onlineRoomId), history, skipped), player);
+
+  const firstId = () => isTruthOrDare ? CHOOSE : drawCard(questionPool(level), [], []);
+
+  const resetGame = () => {
+    setGameStarted(false);
+    setOnlineRoomId(null);
+    setHistory([]);
+    setHistPos(-1);
+    setFlipped(false);
+    setSkipped([]);
+    setAnsweredCount(0);
+    setPlayer(1);
+    setChatOpen(false);
+    setRoomError(null);
   };
 
-  const updateFlipped = (state: boolean) => {
-    if (onlineRoomId) {
-      updateDoc(doc(db, "rooms", onlineRoomId), { flipped: state });
-    } else {
-      setFlipped(state);
-    }
-  };
+  const leaveGame = () => { if (window.confirm("Leave this game? The score will be lost.")) resetGame(); };
 
-  const updatePlayerTurn = (p: 1 | 2) => {
-    if (onlineRoomId) {
-      updateDoc(doc(db, "rooms", onlineRoomId), { player: p });
-    } else {
-      setPlayer(p);
+  const openGame = (type: GameType) => {
+    const running = gameStarted || onlineRoomId;
+    if (running && isTruthOrDare !== (type === "truth-dare")) {
+      if (!window.confirm("You have another game open. Leave it and start a new one?")) return;
+      resetGame();
     }
-  }
+    if (!running) setLevel("random");
+    setGameType(type);
+    goTo("game");
+  };
 
   const invite = async () => {
     try {
-      const url = new URL(window.location.href);
+      const url = new URL(window.location.pathname, window.location.origin);
       if (onlineRoomId) url.searchParams.set("room", onlineRoomId);
       await navigator.clipboard.writeText(url.toString());
-      setInviteText("Copied!");
+      setInviteText("Link copied!");
     } catch {
       setInviteText("Copy failed");
     }
@@ -269,7 +263,7 @@ export default function Home() {
 
   const enterRoom = (roomId: string, host: boolean) => {
     // The invite is used up: a refresh should return to this room, not to the join form
-    window.history.replaceState(null, "", window.location.pathname);
+    window.history.replaceState({ mode: "game" }, "", window.location.pathname);
     setSkipped([]);
     setAnsweredCount(0);
     setIsHost(host);
@@ -277,20 +271,18 @@ export default function Home() {
   };
 
   const handleCreateRoom = async () => {
-    if (!p1.trim()) return;
     setOnlineLoading(true);
     setRoomError(null);
     const roomId = generateRoomId();
-    const startId = getNextAvailableId([], intensityPref);
     try {
       await setDoc(doc(db, "rooms", roomId), {
-        p1: p1.trim(),
+        p1: myName.trim(),
         p2: "",
-        history: [startId],
+        history: [firstId()],
         histPos: 0,
         flipped: false,
         player: 1,
-        intensityPref: intensityPref
+        intensityPref: level
       });
       enterRoom(roomId, true);
     } catch (e) {
@@ -302,23 +294,21 @@ export default function Home() {
   };
 
   const handleJoinRoom = async () => {
-    if (!p2.trim() || !roomIdInput.trim()) return;
     setOnlineLoading(true);
     setRoomError(null);
+    const name = myName.trim();
     try {
-      const roomId = roomIdInput.trim().toUpperCase();
-      const roomRef = doc(db, "rooms", roomId);
-      const roomSnap = await getDoc(roomRef);
-      const room = roomSnap.data();
+      const roomRef = doc(db, "rooms", roomIdInput);
+      const room = (await getDoc(roomRef)).data();
       if (!room) {
         setRoomError("Room not found. Check the code.");
-      } else if (room.p1 === p2.trim()) {
+      } else if (room.p1 === name) {
         setRoomError("The host already uses that name. Please pick another."); // chat tells players apart by name
-      } else if (room.p2 && room.p2 !== p2.trim()) {
+      } else if (room.p2 && room.p2 !== name) {
         setRoomError("This room is full. To rejoin, use the same name as before.");
       } else {
-        await updateDoc(roomRef, { p2: p2.trim() });
-        enterRoom(roomId, false);
+        await updateDoc(roomRef, { p2: name });
+        enterRoom(roomIdInput, false);
       }
     } catch (e) {
       console.error(e);
@@ -329,9 +319,7 @@ export default function Home() {
   };
 
   const startLocalGame = () => {
-    if (!p1.trim() || !p2.trim()) return;
-    const startId = getNextAvailableId([], intensityPref);
-    setHistory([startId]);
+    setHistory([firstId()]);
     setHistPos(0);
     setSkipped([]);
     setAnsweredCount(0);
@@ -340,405 +328,212 @@ export default function Home() {
     setGameStarted(true);
   };
 
-  const p1Label = p1.trim() || "Player 1";
-  const p2Label = p2.trim() || "Player 2";
-
   // ── SPLASH ──────────────────────────────────────────────────────
-  if (mode === "splash") return (
-    <>
-      <LottieBackground />
-      <motion.main
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: -20 }}
-        className="flex items-center justify-center min-h-screen px-5 py-10 relative z-10 w-full max-w-[520px] mx-auto"
-      >
-        <div className="w-full max-w-[400px] text-center">
-          <h1 className="font-sans text-[2.6rem] sm:text-[3.5rem] font-black tracking-[0.15em] sm:tracking-[0.25em] uppercase brand-gradient-text leading-none drop-shadow-[0_0_30px_rgba(123,107,191,0.3)]">Between Us</h1>
-          <div className="text-[0.75rem] tracking-[0.3em] uppercase text-text-muted mt-6 font-medium opacity-90">Questions for the ones who matter</div>
-          <div className="w-[60px] h-[1.5px] bg-linear-to-r from-transparent via-accent/50 to-transparent mx-auto my-10" />
-
-          <div className="flex flex-col gap-5 mb-12">
-            {/* Browse */}
-            <motion.button
-              whileHover={{ y: -4, scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              onClick={() => { setAll(shuffle); setMode("browse"); setBrowseIdx(0); }}
-              disabled={loading}
-              className="group relative w-full bg-bg-panel/40 backdrop-blur-md border border-card-border/50 rounded-[24px] p-6 text-left transition-all duration-500 hover:border-accent/50 hover:bg-bg-panel/60 hover:shadow-[0_20px_40px_rgba(0,0,0,0.3),0_0_20px_rgba(123,107,191,0.15)] disabled:opacity-50 disabled:cursor-not-allowed overflow-hidden"
-            >
-              <div className="absolute inset-0 bg-linear-to-br from-accent/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-              <div className="flex items-center gap-5 relative z-10">
-                <div className="w-14 h-14 rounded-2xl bg-accent/10 border border-accent/20 flex items-center justify-center shrink-0 group-hover:bg-accent/20 transition-colors duration-500">
-                  <Layers size={24} className="text-accent" />
-                </div>
-                <div className="flex-1">
-                  <div className="font-sans text-[1.1rem] tracking-[0.12em] uppercase text-text-main font-bold mb-1">Browse Mode</div>
-                  <div className="font-sans text-[0.85rem] text-text-muted tracking-wide font-medium">Explore the collection at your pace</div>
-                </div>
-                <div className="text-accent/40 group-hover:text-accent group-hover:translate-x-1 transition-all duration-500">→</div>
-              </div>
-            </motion.button>
-
-            {/* Game */}
-            <motion.button
-              whileHover={{ y: -4, scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              onClick={() => setMode("game")}
-              disabled={loading}
-              className="group relative w-full bg-bg-panel/40 backdrop-blur-md border border-card-border/50 rounded-[24px] p-6 text-left transition-all duration-500 hover:border-accent-alt/50 hover:bg-bg-panel/60 hover:shadow-[0_20px_40px_rgba(0,0,0,0.3),0_0_20px_rgba(197,184,232,0.15)] disabled:opacity-50 disabled:cursor-not-allowed overflow-hidden"
-            >
-              <div className="absolute inset-0 bg-linear-to-br from-accent-alt/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-              <div className="flex items-center gap-5 relative z-10">
-                <div className="w-14 h-14 rounded-2xl bg-accent-alt/10 border border-accent-alt/20 flex items-center justify-center shrink-0 group-hover:bg-accent-alt/20 transition-colors duration-500">
-                  <Users size={24} className="text-accent-alt" />
-                </div>
-                <div className="flex-1">
-                  <div className="font-sans text-[1.1rem] tracking-[0.12em] uppercase text-text-main font-bold mb-1">Game Mode</div>
-                  <div className="font-sans text-[0.85rem] text-text-muted tracking-wide font-medium">Connect through shared questions</div>
-                </div>
-                <div className="text-accent-alt/40 group-hover:text-accent-alt group-hover:translate-x-1 transition-all duration-500">→</div>
-              </div>
-            </motion.button>
-          </div>
-
-          {loading && (
-            <div className="flex items-center justify-center gap-2 text-text-dim text-[0.62rem] tracking-widest uppercase font-sans">
-              <Loader2 size={12} className="animate-spin" /><span>Preparing deck…</span>
-            </div>
-          )}
-          {error && <div className="text-rose text-[0.62rem] tracking-widest uppercase font-sans">{error}</div>}
-        </div>
-      </motion.main>
-    </>
-  );
-
-  // ── BROWSE ──────────────────────────────────────────────────────
-  if (mode === "browse") return (
-    <>
-      <LottieBackground />
-      <motion.main
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        className="flex flex-col items-center min-h-screen relative z-10 w-full max-w-[420px] mx-auto px-5 pt-10 pb-24"
-      >
-        {/* Header */}
-        <div className="w-full text-center mb-6 relative">
-          <button onClick={() => setMode("splash")} aria-label="Back to home" className="absolute z-10 left-0 top-1/2 -translate-y-1/2 text-text-dim hover:text-text-muted transition-colors p-1">
-            <ArrowLeft size={18} />
-          </button>
-          <h1 className="font-sans text-[1.9rem] font-extrabold tracking-[0.2em] uppercase brand-gradient-text">Between Us</h1>
-          <div className="text-[0.6rem] tracking-[0.24em] uppercase text-text-dim mt-1">Questions for the ones who matter</div>
-          <div className="w-[30px] h-px bg-linear-to-r from-transparent via-accent to-transparent mx-auto mt-3" />
-        </div>
-
-        {/* Filter pills */}
-        <div className="w-full flex gap-2 mb-6 overflow-x-auto pb-1" style={{ scrollbarWidth: "none" }}>
-          {FILTERS.map(tab => (
-            <button key={tab} onClick={() => { setFilter(tab); setBrowseIdx(0); }}
-              className={`shrink-0 font-sans text-[0.72rem] tracking-[0.14em] uppercase rounded-full border px-4 py-2 transition-all duration-200 ${filter === tab
-                ? "border-accent text-accent bg-[rgba(123,107,191,0.12)] shadow-[0_0_12px_rgba(123,107,191,0.22)]"
-                : "border-card-border text-text-dim hover:border-text-dim hover:text-text-muted"
-                }`}>{tab}</button>
-          ))}
-        </div>
-
-        {loading && (
-          <div className="flex-1 flex flex-col items-center justify-center gap-4">
-            <Loader2 className="w-7 h-7 text-accent animate-spin" />
-            <p className="text-text-dim text-[0.68rem] tracking-widest uppercase font-sans">Loading deck…</p>
-          </div>
-        )}
-
-        {!loading && filtered.length === 0 && (
-          <div className="flex-1 flex items-center justify-center">
-            <p className="text-text-dim text-sm tracking-widest uppercase font-sans">No questions here.</p>
-          </div>
-        )}
-
-        {!loading && browseQ && (
-          <>
-            <QuestionCard key={browseQ.id} question={browseQ} />
-
-            {/* Actions */}
-            <div className="flex gap-3 mt-6 w-full">
-              <button onClick={() => toggleSave(browseQ)}
-                className={`flex items-center gap-2 font-sans text-[0.76rem] tracking-[0.12em] uppercase border rounded-full px-5 py-3 transition-all duration-200 ${isSavedBrowse ? "border-rose text-rose bg-[rgba(196,116,138,0.08)]" : "border-card-border text-text-muted hover:border-text-muted hover:text-text-main"
-                  }`}>
-                {isSavedBrowse ? <BookmarkCheck size={14} /> : <Bookmark size={14} />}
-                Save {isSavedBrowse ? "✓" : "♦"}
-              </button>
-              <button onClick={() => setBrowseIdx(i => (i + 1) % filtered.length)}
-                className="flex-1 flex items-center justify-center gap-2 font-sans text-[0.76rem] tracking-[0.12em] uppercase border border-accent rounded-full px-5 py-3 text-accent transition-all duration-200 hover:bg-accent hover:text-bg-base shadow-[0_0_18px_rgba(123,107,191,0.25)]">
-                Next Card →
-              </button>
-            </div>
-
-            {/* Progress */}
-            <div className="w-full mt-8">
-              <div className="text-[0.58rem] tracking-[0.16em] uppercase text-text-dim mb-2">Explored</div>
-              <div className="w-full h-[2px] bg-card-border rounded-full overflow-hidden">
-                <div className="h-full bg-linear-to-r from-accent-alt to-accent rounded-full transition-all duration-500"
-                  style={{ width: `${((browseIdx + 1) / filtered.length) * 100}%` }} />
-              </div>
-            </div>
-
-            {/* Saved list */}
-            {saved.length > 0 && (
-              <div className="w-full mt-10">
-                <div className="text-[0.58rem] tracking-[0.2em] uppercase text-text-dim mb-3 flex items-center gap-2 after:content-[''] after:flex-1 after:h-px after:bg-card-border">
-                  Saved
-                </div>
-                <div className="flex flex-col gap-2">
-                  {saved.map(q => (
-                    <div key={q.id} className="bg-bg-panel border border-card-border rounded-xl p-3.5 flex items-start gap-3">
-                      <div className="w-1.5 h-1.5 rounded-full bg-accent-alt shrink-0 mt-1.5" />
-                      <div className="flex-1">
-                        <p className="font-serif text-sm font-light leading-normal text-text-main">{q.text}</p>
-                        <span className="text-[0.54rem] tracking-[0.14em] uppercase text-accent">{q.displayCategory}</span>
-                      </div>
-                      <button onClick={() => setSaved(prev => prev.filter(s => s.id !== q.id))} className="text-text-dim hover:text-rose transition-colors p-1 -mt-0.5">✕</button>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </>
-        )}
-      </motion.main>
-    </>
-  );
-
-  // ── GAME MODE ───────────────────────────────────────────────────
-  if (mode === "game") {
-    // Game Setup Screen
-    if (!gameStarted) {
-      if (onlineRoomId && isHost) {
-        // Waiting Lobby for Host
-        return (
-          <>
-            <LottieBackground />
-            <main className="flex items-center justify-center min-h-screen px-6 py-10 relative z-10 w-full max-w-[520px] mx-auto">
-              <div className="w-full max-w-[400px] text-center">
-                <button onClick={() => { setOnlineRoomId(null); setMode("splash"); }} aria-label="Back to home" className="absolute top-8 left-5 text-text-dim hover:text-text-muted transition-colors p-1">
-                  <ArrowLeft size={18} />
-                </button>
-                <h1 className="font-sans text-[2rem] font-extrabold tracking-[0.18em] uppercase brand-gradient-text mb-1">Between Us</h1>
-                <div className="text-[0.62rem] tracking-[0.24em] uppercase text-text-dim mb-8">Waiting for partner...</div>
-
-                <div className="bg-bg-panel border border-card-border rounded-2xl p-8 mb-6">
-                  <div className="text-[0.68rem] tracking-[0.18em] uppercase text-text-muted mb-4">Room Code</div>
-                  <div className="font-mono text-4xl tracking-[0.2em] text-accent font-medium mb-8">{onlineRoomId}</div>
-                  <button onClick={invite}
-                    className="w-full font-sans text-[0.68rem] tracking-[0.14em] uppercase border border-accent-alt rounded-full px-5 py-3.5 text-accent-alt transition-all hover:bg-accent-alt hover:text-white flex items-center justify-center gap-2">
-                    <Share2 size={15} /> {inviteText}
-                  </button>
-                </div>
-                <p className="text-[0.68rem] tracking-wider text-text-muted">The game will start automatically when Player 2 joins.</p>
-              </div>
-            </main>
-          </>
-        );
-      }
-
-      return (
-        <>
-          <LottieBackground />
-          <main className="flex items-center justify-center min-h-screen px-6 py-10 relative z-10 w-full max-w-[520px] mx-auto">
-            <div className="w-full max-w-[400px] text-center">
-              <button onClick={() => setMode("splash")} aria-label="Back to home" className="absolute top-8 left-5 text-text-dim hover:text-text-muted transition-colors p-1">
-                <ArrowLeft size={18} />
-              </button>
-              <h1 className="font-sans text-[2rem] font-extrabold tracking-[0.18em] uppercase brand-gradient-text mb-1">Between Us</h1>
-              <div className="text-[0.62rem] tracking-[0.24em] uppercase text-text-dim mb-6">Game Mode Setup</div>
-
-              <div className="flex bg-bg-panel border border-card-border rounded-full p-1 mb-8 w-max mx-auto">
-                <button onClick={() => setPlayMode("local")} className={`px-6 py-2 rounded-full text-[0.68rem] tracking-widest uppercase transition-all ${playMode === "local" ? "bg-accent/15 text-accent border border-accent/30" : "text-text-dim"}`}>Local</button>
-                <button onClick={() => setPlayMode("online")} className={`px-6 py-2 rounded-full text-[0.68rem] tracking-widest uppercase transition-all ${playMode === "online" ? "bg-accent/15 text-accent border border-accent/30" : "text-text-dim"}`}>Online</button>
-              </div>
-
-              <div className="text-[0.85rem] tracking-[0.18em] uppercase text-text-muted mb-6">Who is playing?</div>
-              <div className="flex flex-col gap-3 mb-6">
-                {playMode === "local" ? (
-                  <>
-                    <div className="relative"><div className="absolute left-4 top-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-p1" /><input type="text" placeholder="Player 1" maxLength={40} value={p1} onChange={e => setP1(e.target.value)} className="w-full bg-bg-panel border border-card-border rounded-xl py-3.5 pr-4 pl-9 text-text-main font-serif text-[1.05rem] font-light tracking-wide outline-none transition-all duration-200 focus:border-text-muted focus:ring-2 focus:ring-[rgba(155,111,168,0.12)] placeholder:text-text-dim" /></div>
-                    <div className="relative"><div className="absolute left-4 top-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-p2" /><input type="text" placeholder="Player 2" maxLength={40} value={p2} onChange={e => setP2(e.target.value)} className="w-full bg-bg-panel border border-card-border rounded-xl py-3.5 pr-4 pl-9 text-text-main font-serif text-[1.05rem] font-light tracking-wide outline-none transition-all duration-200 focus:border-text-muted focus:ring-2 focus:ring-[rgba(155,111,168,0.12)] placeholder:text-text-dim" /></div>
-                  </>
-                ) : (
-                  <>
-                    <div className="relative"><div className="absolute left-4 top-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-p1" /><input type="text" placeholder="Your Name" maxLength={40} value={roomIdInput ? p2 : p1} onChange={e => roomIdInput ? setP2(e.target.value) : setP1(e.target.value)} className="w-full bg-bg-panel border border-card-border rounded-xl py-3.5 pr-4 pl-9 text-text-main font-serif text-[1.05rem] font-light tracking-wide outline-none transition-all duration-200 focus:border-text-muted focus:ring-2 focus:ring-[rgba(155,111,168,0.12)] placeholder:text-text-dim" /></div>
-                    <div className="relative"><div className="absolute left-4 top-1/2 -translate-y-1/2 text-text-dim" ><Globe2 size={14} /></div><input type="text" placeholder="Room Code (Leave empty to create)" value={roomIdInput} onChange={e => setRoomIdInput(e.target.value.toUpperCase())} className="w-full bg-bg-panel border border-card-border rounded-xl py-3.5 pr-4 pl-10 text-text-main font-mono text-[1.05rem] font-light tracking-widest outline-none transition-all duration-200 focus:border-text-muted focus:ring-2 focus:ring-[rgba(155,111,168,0.12)] placeholder:text-text-dim placeholder:tracking-normal placeholder:font-sans placeholder:text-sm uppercase" maxLength={5} /></div>
-                  </>
-                )}
-              </div>
-
-              {(!roomIdInput || playMode === "local") && (
-                <div className="mb-8 text-left">
-                  <div className="text-[0.68rem] tracking-[0.18em] uppercase text-text-muted mb-3 text-center">Intensity</div>
-                  <div className="grid grid-cols-4 gap-2">
-                    {([{ v: 1, l: "Mild" }, { v: 2, l: "Spicy" }, { v: 3, l: "Deep" }, { v: "random", l: "Random" }] as const).map(({ v, l }) => (
-                      <button key={v} onClick={() => setIntensityPref(v)}
-                        className={`flex flex-col items-center gap-1.5 py-3 rounded-xl border transition-all ${intensityPref === v ? "border-rose bg-[rgba(196,116,138,0.1)]" : "border-card-border bg-bg-panel hover:border-text-muted"}`}>
-                        <div className="flex">
-                          {v === "random" ? <Layers size={14} className={intensityPref === v ? "text-rose" : "text-text-dim"} /> :
-                            Array.from({ length: v }).map((_, i) => <Flame key={i} size={14} className={`fill-current ${intensityPref === v ? "text-rose" : "text-text-dim"}`} />)}
-                        </div>
-                        <span className={`text-[0.75rem] tracking-wider uppercase ${intensityPref === v ? "text-rose" : "text-text-dim"}`}>{l}</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {(roomError || error) && <p role="alert" className="text-rose text-[0.8rem] mb-4">{roomError || error}</p>}
-
-              {loading || onlineLoading ? (
-                <div className="flex items-center justify-center gap-2 text-text-dim text-[0.62rem] tracking-widest uppercase font-sans mb-4">
-                  <Loader2 size={12} className="animate-spin" /><span>Please wait…</span>
-                </div>
-              ) : (
-                <button
-                  onClick={playMode === "local" ? startLocalGame : (roomIdInput ? handleJoinRoom : handleCreateRoom)}
-                  disabled={playMode === "local" ? (!p1.trim() || !p2.trim()) : (roomIdInput ? !p2.trim() : !p1.trim())}
-                  className="w-full brand-gradient rounded-full py-4 px-6 text-white font-sans text-[0.82rem] tracking-[0.18em] uppercase cursor-pointer transition-all duration-300 relative overflow-hidden shadow-[0_0_24px_rgba(123,107,191,0.35)] hover:shadow-[0_0_32px_rgba(123,107,191,0.5)] disabled:opacity-40 disabled:cursor-not-allowed">
-                  <span className="relative z-10">
-                    {playMode === "local" ? "Begin Journey" : (roomIdInput ? "Join Room" : "Create Room")}
-                  </span>
-                </button>
-              )}
-            </div>
-          </main>
-        </>
-      );
-    }
-
-    // Game screen
-    const isMyTurn = !onlineRoomId ? true : (isHost && player === 1) || (!isHost && player === 2);
-
-    // Header ← arrow: exit to game setup screen (keep player names, re-pick intensity)
-    const exitToSetup = () => {
-      setGameStarted(false);
-      setOnlineRoomId(null);
-      setHistory([]);
-      setHistPos(-1);
-      setFlipped(false);
-      setSkipped([]);
-      setAnsweredCount(0);
-      // mode stays "game" → lands on setup screen, not splash
-    };
-
+  if (mode === "splash") {
+    const peek = deck[0];
     return (
-      <>
-        <LottieBackground />
-        {/* Exit button: fixed position, always on top */}
-        <button
-          onClick={exitToSetup}
-          className="fixed top-8 left-5 z-50 text-text-dim hover:text-text-muted transition-colors p-3 rounded-full hover:bg-white/5"
-          title="Back to setup"
-          aria-label="Back to setup"
-        >
-          <ArrowLeft size={22} />
-        </button>
-        {onlineRoomId && (
-          <button
-            onClick={() => setChatOpen(true)}
-            className="fixed top-8 right-5 z-50 text-text-dim hover:text-text-muted transition-colors p-3 rounded-full hover:bg-white/5"
-            title="Open Chat"
-            aria-label="Open Chat"
-          >
-            <MessageCircle size={22} />
-            {unreadCount > 0 && (
-              <span className="absolute top-1 right-1 bg-accent text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full ring-2 ring-bg-panel min-w-[18px] h-[18px] flex items-center justify-center animate-in fade-in zoom-in duration-300">
-                {unreadCount}
-              </span>
-            )}
-          </button>
-        )}
-        <main className="relative z-10 w-full max-w-[520px] px-6 py-10 pb-20 flex flex-col items-center min-h-screen mx-auto">
-          <header className="w-full text-center mb-8">
-            <h1 className="font-sans text-[1.7rem] font-extrabold tracking-[0.16em] uppercase brand-gradient-text">Between Us</h1>
-            <div className="w-[30px] h-px bg-linear-to-r from-transparent via-accent to-transparent mx-auto mt-2" />
-          </header>
+      <main className="flex flex-col items-center justify-center min-h-dvh px-5 py-12 relative z-10 w-full max-w-[460px] mx-auto text-center">
+        <h1 className="whitespace-nowrap text-[clamp(1.9rem,10.5vw,2.9rem)] font-black tracking-[0.12em] uppercase brand-gradient-text leading-none">Between Us</h1>
+        <p className="text-text-muted mt-4">Questions for the ones who matter</p>
 
-          {/* Turn indicator */}
-          <div className="w-full max-w-[380px] flex gap-2 mb-8 bg-bg-panel border border-card-border rounded-full p-1.5">
-            {([1, 2] as const).map(p => (
-              <div key={p} onClick={() => { if (!onlineRoomId || isMyTurn) updatePlayerTurn(p); }}
-                className={`flex-1 text-center py-2 px-3 rounded-full text-[0.85rem] tracking-widest uppercase transition-all duration-300 ${(!onlineRoomId || isMyTurn) ? 'cursor-pointer' : 'cursor-default'} overflow-hidden text-ellipsis whitespace-nowrap ${player === p
-                  ? p === 1 ? "bg-p1/15 text-p1 border border-p1/30" : "bg-[rgba(155,111,168,0.15)] text-p2 border border-[rgba(155,111,168,0.3)]"
-                  : "text-text-dim border border-transparent"
-                  }`}>
-                {p === 1 ? p1Label : p2Label}
-              </div>
-            ))}
-          </div>
-
-          {gameQ
-            ? <FlipCard question={gameQ} isFlipped={flipped} onFlip={() => updateFlipped(!flipped)} activePlayer={player} disabled={!isMyTurn} />
-            : <div className="text-text-dim text-sm tracking-widest uppercase font-sans flex-1 flex items-center">{loading ? "Loading deck…" : "No questions available."}</div>
-          }
-
-          <div className="flex gap-2 flex-wrap justify-center mt-6 w-full max-w-[360px]">
-            <button
-              onClick={prevGame}
-              disabled={histPos <= 0 || !isMyTurn}
-              className="font-sans text-[0.75rem] tracking-[0.1em] uppercase border border-card-border rounded-full px-4 py-2.5 text-text-muted transition-all hover:text-text-main hover:border-text-muted disabled:opacity-40 flex items-center gap-1.5"
-              title="Previous question"
+        {/* A half-hidden question from today's shuffle */}
+        <div className="h-24 my-8 w-full flex items-center justify-center">
+          {peek && (
+            <motion.button
+              initial={{ opacity: 0, y: 30, rotate: 6 }}
+              animate={{ opacity: 1, y: 0, rotate: -2 }}
+              transition={{ type: "spring", stiffness: 120, damping: 16 }}
+              onClick={() => { setFilter("ALL"); showBrowse(0); goTo("browse"); }}
+              aria-label="See tonight's question"
+              className="card-face !relative !inset-auto !p-5 w-full max-w-[340px] text-left"
+              style={{ "--heat": heatOf(peek) } as React.CSSProperties}
             >
-              <ArrowLeft size={13} /> Prev
-            </button>
-            <button onClick={() => gameQ && toggleSave(gameQ)}
-              className={`font-sans text-[0.75rem] tracking-[0.1em] uppercase border rounded-full px-4 py-2.5 transition-all flex items-center gap-1.5 ${isSavedGame ? "border-rose text-rose" : "border-card-border text-text-muted hover:border-text-muted hover:text-text-main"
-                }`}>
-              {isSavedGame ? <BookmarkCheck size={13} /> : <Bookmark size={13} />} Save
-            </button>
-            <button onClick={skipGame} disabled={!isMyTurn}
-              className="font-sans text-[0.75rem] tracking-[0.1em] uppercase border border-card-border rounded-full px-4 py-2.5 text-text-dim transition-all hover:text-text-muted hover:border-text-dim disabled:opacity-40 flex items-center gap-1.5"
-              title="Skip this question — it can come back later">
-              <SkipForward size={13} /> Skip
-            </button>
-            <button onClick={nextGame} disabled={!isMyTurn || !flipped}
-              className="font-sans text-[0.75rem] tracking-[0.1em] uppercase brand-gradient rounded-full px-4 py-2.5 text-white transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-[0_0_20px_rgba(123,107,191,0.3)] flex-1 min-w-[100px]">
-              Next →
-            </button>
-            {onlineRoomId && (
-              <button onClick={invite}
-                className="font-sans text-[0.68rem] tracking-[0.12em] uppercase border border-accent-alt rounded-full px-4 py-2.5 text-accent-alt transition-all hover:bg-accent-alt hover:text-white flex items-center gap-1.5">
-                <Share2 size={13} /> {inviteText}
+              <span className="font-serif text-[1.3rem] leading-snug text-text-main peek-fade">{peek.text}</span>
+            </motion.button>
+          )}
+        </div>
+
+        <div className="flex flex-col gap-3 w-full">
+          {HOME.map(({ id, icon: Icon, title, text }) => {
+            const running = id !== "browse" && (gameStarted || onlineRoomId) && isTruthOrDare === (id === "truth-dare");
+            return (
+              <button key={id}
+                onClick={() => { if (id === "browse") { setDeck(shuffle); showBrowse(0); goTo("browse"); } else openGame(id); }}
+                className="group w-full flex items-center gap-4 bg-bg-panel/70 border border-card-border rounded-2xl p-4 text-left transition-colors hover:border-accent hover:bg-bg-elevated">
+                <span className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 ${id === "truth-dare" ? "bg-rose/15 text-rose" : "bg-accent/15 text-accent-alt"}`}><Icon size={22} /></span>
+                <span className="flex-1">
+                  <span className="block text-[1.05rem] font-semibold text-text-main">{title}</span>
+                  <span className="block text-[0.85rem] text-text-muted">{running ? "Continue your game" : text}</span>
+                </span>
+                <span aria-hidden className="text-text-dim transition-transform group-hover:translate-x-1">→</span>
               </button>
-            )}
-          </div>
-
-          {/* Journey bar hidden per user request */}
-
-          <div className="w-full max-w-[360px] flex gap-2 mt-5">
-            {[
-              { label: p1Label, val: Math.ceil(answeredCount / 2), cls: "text-p1" },
-              { label: "Answered", val: answeredCount, cls: "text-text-main" },
-              { label: "Skipped", val: skipped.length, cls: "text-text-dim" },
-              { label: p2Label, val: Math.floor(answeredCount / 2), cls: "text-p2" },
-            ].map(({ label, val, cls }) => (
-              <div key={label} className="flex-1 bg-bg-panel border border-card-border rounded-xl p-3 text-center">
-                <div className={`text-[0.6rem] tracking-[0.1em] uppercase mb-1 overflow-hidden text-ellipsis whitespace-nowrap ${cls}`}>{label}</div>
-                <div className={`font-sans text-[1.4rem] font-bold ${cls}`}>{val}</div>
-              </div>
-            ))}
-          </div>
-        </main>
-
-        {onlineRoomId && (
-          <ChatOverlay
-            roomId={onlineRoomId}
-            currentPlayerName={isHost ? p1Label : p2Label}
-            playerRole={isHost ? "p1" : "p2"}
-            messages={messages}
-            isOpen={chatOpen}
-            onClose={() => setChatOpen(false)}
-          />
-        )}
-      </>
+            );
+          })}
+        </div>
+      </main>
     );
   }
 
-  return null;
+  // ── BROWSE ──────────────────────────────────────────────────────
+  if (mode === "browse") return (
+    <main className="flex flex-col items-center min-h-dvh overflow-x-clip relative z-10 w-full max-w-[460px] mx-auto px-5 pt-7 pb-16">
+      {browseQ && <div className="heat-glow -z-10" style={{ "--heat": heatOf(browseQ) } as React.CSSProperties} />}
+      <button onClick={() => goTo("splash")} aria-label="Back to home" className={`${corner} left-2`}><ArrowLeft size={22} /></button>
+      <h1 className="text-[1.4rem] font-extrabold tracking-[0.12em] uppercase brand-gradient-text h-11 flex items-center mb-5">Between Us</h1>
+
+      <div className="w-full flex gap-2 mb-7 overflow-x-auto pb-1 no-scrollbar">
+        {FILTERS.map(tab => (
+          <button key={tab} aria-pressed={filter === tab} onClick={() => { setFilter(tab); showBrowse(0); }}
+            className={`shrink-0 text-[0.78rem] tracking-[0.06em] rounded-full border px-4 py-2.5 transition-colors ${filter === tab ? "border-accent text-accent-alt bg-accent/15" : quiet}`}>{tab}</button>
+        ))}
+      </div>
+
+      {browseQ && (
+        <>
+          <FlipCard key={browseQ.id} question={browseQ} isFlipped={browseFlipped} onFlip={() => setBrowseFlipped(f => !f)} />
+
+          <div className="flex gap-3 mt-9 w-full max-w-[360px]">
+            <button onClick={() => toggleSave(browseQ)} aria-pressed={isSaved(browseQ)} className={`${pill} ${isSaved(browseQ) ? "border-rose text-rose" : quiet}`}>
+              {isSaved(browseQ) ? <BookmarkCheck size={16} /> : <Bookmark size={16} />} {isSaved(browseQ) ? "Saved" : "Save"}
+            </button>
+            <button onClick={() => showBrowse((browseIdx + 1) % filtered.length)} className={`${pill} ${main} flex-1`}>Next card →</button>
+          </div>
+
+          <div className="w-full max-w-[360px] h-[3px] mt-7 bg-card-border rounded-full overflow-hidden">
+            <div className="h-full bg-accent rounded-full transition-all duration-500" style={{ width: `${((browseIdx + 1) / filtered.length) * 100}%` }} />
+          </div>
+        </>
+      )}
+
+      {saved.length > 0 && (
+        <section className="w-full mt-10">
+          <h2 className="text-[0.95rem] text-text-muted mb-3">Saved cards</h2>
+          <ul className="flex flex-col gap-2">
+            {saved.map(q => (
+              <li key={q.id} className="bg-bg-panel border border-card-border rounded-xl p-4 flex items-start gap-3">
+                <div className="flex-1">
+                  <p className="font-serif text-[1.15rem] leading-snug text-text-main">{q.text}</p>
+                  <span className="text-[0.75rem] text-accent">{q.displayCategory}</span>
+                </div>
+                <button onClick={() => toggleSave(q)} aria-label={`Remove: ${q.text}`} className="text-text-dim hover:text-rose transition-colors p-2 -m-1"><X size={16} /></button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </main>
+  );
+
+  // ── WAITING FOR PLAYER 2 ────────────────────────────────────────
+  if (!gameStarted && onlineRoomId && isHost) return (
+    <main className="flex flex-col items-center justify-center min-h-dvh px-5 py-20 relative z-10 w-full max-w-[460px] mx-auto text-center">
+      <button onClick={resetGame} aria-label="Close this room" className={`${corner} left-2`}><ArrowLeft size={22} /></button>
+      <h1 className="font-serif text-[2.2rem] leading-tight font-light text-text-main mb-2">Your deck is ready</h1>
+      <p className="text-text-muted mb-8">Send the link. The game starts when your partner joins.</p>
+      <div className="w-full bg-bg-panel border border-card-border rounded-2xl p-7">
+        <p className="text-[0.85rem] text-text-muted mb-2">Room code</p>
+        <p className="font-mono text-[2.4rem] tracking-[0.18em] text-accent-alt mb-6">{onlineRoomId}</p>
+        <button onClick={invite} className={`${pill} ${main} w-full`}><Share2 size={16} /> {inviteText === "Invite" ? "Copy invite link" : inviteText}</button>
+      </div>
+      <p className="mt-6 text-[0.85rem] text-text-dim animate-pulse">Waiting for your partner…</p>
+    </main>
+  );
+
+  // ── SETUP ───────────────────────────────────────────────────────
+  if (!gameStarted) return (
+    <GameSetup
+      gameType={gameType} playMode={playMode} onPlayMode={m => { setPlayMode(m); setRoomError(null); }}
+      p1={p1} onP1={setP1} p2={p2} onP2={setP2} myName={myName} onMyName={setMyName}
+      roomCode={roomIdInput} onRoomCode={setRoomIdInput} level={level} onLevel={setLevel}
+      error={roomError} busy={onlineLoading} onBack={() => goTo("splash")}
+      onStart={playMode === "local" ? startLocalGame : playMode === "create" ? handleCreateRoom : handleJoinRoom}
+    />
+  );
+
+  // ── GAME ────────────────────────────────────────────────────────
+  return (
+    <>
+      <main className="relative z-10 w-full overflow-x-clip max-w-[460px] short:max-w-[820px] px-5 pt-7 pb-12 flex flex-col items-center min-h-dvh mx-auto">
+        <div className="heat-glow -z-10" style={{ "--heat": gameQ ? heatOf(gameQ) : "var(--heat-2)" } as React.CSSProperties} />
+        <button onClick={leaveGame} aria-label="Leave game" className={`${corner} left-2`}><ArrowLeft size={22} /></button>
+        {onlineRoomId && (
+          <button onClick={() => setChatOpen(true)} aria-label={unreadCount ? `Open chat, ${unreadCount} unread` : "Open chat"} className={`${corner} right-2`}>
+            <MessageCircle size={22} />
+            {unreadCount > 0 && (
+              <span className="absolute top-1 right-1 bg-rose text-bg-base text-[0.65rem] font-bold px-1 rounded-full min-w-[18px] h-[18px] flex items-center justify-center">{unreadCount}</span>
+            )}
+          </button>
+        )}
+        <h1 className="text-[1.2rem] font-extrabold tracking-[0.1em] uppercase brand-gradient-text h-11 flex items-center mb-5">{isTruthOrDare ? "Truth or Dare" : "Between Us"}</h1>
+
+        <div className="w-full flex flex-col items-center gap-6 short:flex-row short:justify-center short:gap-10">
+          <div className="w-full max-w-[360px] flex flex-col items-center">
+            {choosing ? (
+              <motion.div key={histPos} initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} className="w-full text-center flex flex-col justify-center min-h-[clamp(300px,54dvh,500px)]">
+                <p className="font-serif text-[1.9rem] leading-tight text-text-main mb-7" aria-live="polite">
+                  {isMyTurn ? `${active}, truth or dare?` : `${active} is choosing…`}
+                </p>
+                <div className="grid grid-cols-2 gap-4">
+                  {(["truth", "dare"] as const).map(pick => (
+                    <button key={pick} onClick={() => choose(pick)} disabled={!isMyTurn}
+                      style={{ "--heat": pick === "truth" ? "var(--heat-1)" : "var(--heat-5)" } as React.CSSProperties}
+                      className={`card-face card-pattern !relative !inset-auto h-[clamp(170px,32dvh,250px)] items-center justify-center gap-2 transition-transform duration-300 enabled:hover:-translate-y-2 enabled:active:scale-95 disabled:opacity-50 ${pick === "truth" ? "-rotate-3" : "rotate-3"}`}>
+                      <span className="font-serif text-[2rem] heat-text capitalize">{pick}</span>
+                      <span className="text-[0.85rem] text-text-muted">{pick === "truth" ? "Say it" : "Do it"}</span>
+                    </button>
+                  ))}
+                </div>
+              </motion.div>
+            ) : gameQ
+              ? <FlipCard key={`${histPos}-${gameQ.id}`} question={gameQ} isFlipped={flipped} onFlip={() => play({ flipped: !flipped })} disabled={!isMyTurn} />
+              : <p className="text-text-muted py-20">This card is missing. Leave the game and start a new one.</p>}
+          </div>
+
+          <div className="w-full max-w-[360px] flex flex-col gap-4">
+            <p className="min-h-[2.6em] flex items-center justify-center text-center text-[0.95rem] text-text-muted text-balance" aria-live="polite">
+              {choosing || !gameQ ? "" : !flipped ? `${active}, this one is yours.`
+                : gameQ.displayCategory === "DARE" ? `${other} decides if it counts.`
+                : TWISTS[histPos % TWISTS.length](active, other)}
+            </p>
+
+            {gameQ && (
+              <div className="flex gap-2">
+                {!isTruthOrDare && (
+                  <button onClick={prevGame} disabled={histPos <= 0 || !isMyTurn} aria-label="Previous card" className={`${pill} ${quiet}`}><ArrowLeft size={16} /></button>
+                )}
+                <button onClick={() => toggleSave(gameQ)} aria-pressed={isSaved(gameQ)} aria-label={isSaved(gameQ) ? "Remove from saved" : "Save card"} className={`${pill} ${isSaved(gameQ) ? "border-rose text-rose" : quiet}`}>
+                  {isSaved(gameQ) ? <BookmarkCheck size={16} /> : <Bookmark size={16} />}
+                </button>
+                <button onClick={skipGame} disabled={!isMyTurn} className={`${pill} ${quiet}`}><SkipForward size={16} /> {isTruthOrDare ? "Pass" : "Skip"}</button>
+                <button onClick={nextGame} disabled={!isMyTurn || !flipped} className={`${pill} ${main} flex-1`}>{isTruthOrDare ? "Done" : "Next →"}</button>
+              </div>
+            )}
+
+            {/* Whose turn it is, with each player's score. Tap a name to hand over the turn. */}
+            <div className="grid grid-cols-2 gap-2">
+              {([1, 2] as const).map(p => (
+                <button key={p} aria-pressed={player === p} disabled={!isMyTurn} onClick={() => play({ player: p })}
+                  className={`min-w-0 flex items-center justify-between gap-2 rounded-xl border px-4 py-3 transition-colors ${player === p ? p === 1 ? "bg-p1/15 border-p1/50 text-p1" : "bg-p2/15 border-p2/50 text-p2" : "bg-bg-panel border-card-border text-text-dim"}`}>
+                  <span className="truncate text-[0.95rem]">{p === 1 ? p1Label : p2Label}</span>
+                  <span className="font-bold text-[1.1rem]">{p === 1 ? Math.ceil(answeredCount / 2) : Math.floor(answeredCount / 2)}</span>
+                </button>
+              ))}
+            </div>
+            <p className="text-center text-[0.8rem] text-text-dim">{answeredCount} {isTruthOrDare ? "done" : "answered"}, {skipped.length} {isTruthOrDare ? "passed" : "skipped"}</p>
+          </div>
+        </div>
+      </main>
+
+      {onlineRoomId && (
+        <ChatOverlay
+          roomId={onlineRoomId}
+          currentPlayerName={isHost ? p1Label : p2Label}
+          playerRole={isHost ? "p1" : "p2"}
+          messages={messages}
+          isOpen={chatOpen}
+          onClose={() => setChatOpen(false)}
+        />
+      )}
+    </>
+  );
 }

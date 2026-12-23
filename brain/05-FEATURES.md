@@ -4,17 +4,17 @@ Statuses: **Works** (seen working in the browser on 2026-12-23), **Bug** (see [0
 
 | Feature | Status |
 |---|---|
-| Home screen | Works |
-| Load questions from Firestore | Works. Repeats and blanks are dropped in the app |
-| Random questions on every visit | Works |
-| Browse: flip, next card, back arrow, progress bar | Works. Question numbers are hidden |
+| Home screen with a half-hidden question | Works |
+| Browse: random order, flip, next card, back | Works |
 | Browse: category filters | Not tested |
-| Save questions (Browse and Game) | Not tested. Kept through a refresh, until the tab closes |
-| Game setup screen, intensity choice | Works |
-| Local game: next, skip, flip back, score, refresh | Works |
-| Local game: previous | Not tested |
-| Online: create, join by invite link | Works |
-| Online: card, turn and score sync, refresh | Works |
+| Save cards | Not tested. Kept through a refresh, until the tab closes |
+| Setup: one device, new room, join room | Works |
+| Truth or Dare, one device and online | Works |
+| Question Cards, one device | Works |
+| Question Cards, online | Not tested since the redesign. Same room code as Truth or Dare |
+| Refresh and browser Back during a game | Works |
+| Online: card, turn and score sync | Works |
 | Chat, unread badge, chat button position | Works |
 | Voice call, mute, speaker | Not tested. The call should now survive closing the chat panel |
-| Phone layout | Online game and chat checked at 375px. Other screens not tested |
+| Screen sizes | Home and game checked from 320px to 1920px, and a phone on its side |
+| Browsers | Chrome, Firefox and Safari engines, on a PC. No real iPhone or Android phone yet |

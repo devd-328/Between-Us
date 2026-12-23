@@ -10,15 +10,19 @@
   - [x] Play one online game on the live site
   - [x] Update Next.js and the other flagged packages (the last finding needs Firebase 13, a breaking update)
   - [ ] Add anonymous sign-in for rooms and voice
-- [ ] **2. Clean the question data.** The app now hides the problem. Still to do: remove duplicate and blank questions from Firestore, and stop `seed.js` adding them again. Needs admin access and a backup.
+- [ ] **2. Clean the old question data (optional).** The app no longer uses it. Remove duplicate and blank questions from Firestore, and stop `seed.js` adding them again. Needs admin access and a backup.
 - [x] **3. Fix the intensity buttons.**
 - [x] **4. Fix the Browse back arrow.**
 - [x] **5. Fix refresh in an online game.**
 - [ ] **6. Test what is marked "Not tested"** in [05-FEATURES.md](05-FEATURES.md), on desktop and phone.
 
+- [x] **7. Truth or Dare, more cards, new look, better flow** (2026-12-23)
+- [ ] **8. Owner reads the new cards** in `src/lib/deck.json` and tries both games on real phones.
+- [ ] **9. Delete unused files,** if the owner agrees.
+
 ## After that
 
-[TBD] Redesign, new features or launch. The owner decides.
+[ASSUMED] Ideas: both players write an answer in secret and reveal together, an end screen with the night's score, Roman Urdu cards.
 
 ## Questions for the owner
 

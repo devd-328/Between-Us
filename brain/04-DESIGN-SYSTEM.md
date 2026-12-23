@@ -19,7 +19,7 @@ Defined in `src/app/globals.css`. Use the names.
 | `accent-blue` | `#6090C8` | Blue |
 | `text-main` | `#F4F0FF` | Main text |
 | `text-muted` | `#B0B8D0` | Secondary text |
-| `text-dim` | `#687090` | Small labels |
+| `text-dim` | `#8D95B5` | Small labels |
 | `rose` | `#e08898` | Saved, selected intensity, errors |
 | `p1` / `p2` | `#8BAFDF` / `#C0B0E8` | Player 1 / Player 2 |
 
@@ -34,12 +34,14 @@ Defined in `src/app/globals.css`. Use the names.
 
 ## Components
 
-- **Card:** 22px corners, 1px border, blurred panel, crosshatch pattern on the back. The question side shows the category, question and one chilli per intensity level.
+- **Card:** 22px corners, on top of two tilted cards. Face down it shows a one-line teaser. The question side shows the category, question and one chilli per intensity level.
+- **Heat:** `--heat-1` (blue) to `--heat-5` (coral) in `globals.css`. The card's intensity sets the colour of its edge, label and the glow behind the page.
 - **Buttons and filters:** full pills. Outlined by default, gradient for the main action.
 - **Icons:** Lucide.
 
 ## Motion
 
-- Card flip: 0.6s in Browse, 0.7s in Game. The card tilts with the mouse until it is flipped.
+- Cards are dealt from below. On reveal the card shakes and lights up for 0.65s, then turns in 0.7s.
+- The hidden side is also set to `visibility: hidden`, because Safari's engine showed it early.
 - Background: 90 slow stars that drift towards the mouse.
-- There is no reduced-motion handling.
+- With reduced motion on, cards flip at once and do not slide. The stars still move.
