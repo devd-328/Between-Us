@@ -7,7 +7,7 @@ import GameSetup, { type GameType, type PlayMode } from "@/components/GameSetup"
 import LottieBackground from "@/components/LottieBackground";
 import ChatOverlay from "@/components/ChatOverlay";
 import { useChat } from "@/hooks/useChat";
-import { CARD_BY_ID, CHOOSE, END, QUESTIONS, drawCard, questionPool, scoreMove, shuffle, truthOrDarePool, type Level, type Question } from "@/lib/questions";
+import { CARD_BY_ID, CHOOSE, END, QUESTIONS, cardId, cardPlayer, drawCard, questionPool, readScores, shuffle, truthOrDarePool, withResult, type Level, type Question } from "@/lib/questions";
 import { db } from "@/lib/firebase";
 import { doc, setDoc, updateDoc, onSnapshot, getDoc } from "firebase/firestore";
 import { ArrowLeft, Share2, Bookmark, BookmarkCheck, Layers, Users, Flame, SkipForward, MessageCircle, X } from "lucide-react";
@@ -31,9 +31,6 @@ const TWISTS = [
 
 type Mode = "splash" | "browse" | "game";
 type Move = Partial<{ history: string[]; histPos: number; player: 1 | 2; flipped: boolean }>;
-
-type Tally = [number, number]; // player 1, player 2
-const addTo = (p: 1 | 2) => ([a, b]: Tally): Tally => p === 1 ? [a + 1, b] : [a, b + 1];
 
 const generateRoomId = () => Math.random().toString(36).substring(2, 7).padEnd(5, "0").toUpperCase();
 
@@ -77,9 +74,6 @@ function Home() {
   const [gameStarted, setGameStarted] = useState(false);
   const [history, setHistory] = useState<string[]>([]);
   const [histPos, setHistPos] = useState(-1);
-  const [skipped, setSkipped] = useState<string[]>([]);
-  const [done, setDone] = useState<Tally>([0, 0]);
-  const [passed, setPassed] = useState<Tally>([0, 0]);
   const [flipped, setFlipped] = useState(false);
   const [player, setPlayer] = useState<1 | 2>(1);
   const [inviteText, setInviteText] = useState("Invite");
@@ -110,9 +104,6 @@ function Home() {
         setLevel(s.level);
         setHistory(s.history);
         setHistPos(s.histPos);
-        setSkipped(s.skipped);
-        setDone(s.done ?? [0, 0]);
-        setPassed(s.passed ?? [0, 0]);
         setOnlineRoomId(s.onlineRoomId);
         setIsHost(s.isHost);
       }
@@ -130,9 +121,9 @@ function Home() {
   useEffect(() => {
     if (!restored) return;
     try {
-      sessionStorage.setItem("bu_state2", JSON.stringify({ mode, saved, myName, p1, p2, gameType, gameStarted, player, playMode, level, history, histPos, skipped, done, passed, onlineRoomId, isHost }));
+      sessionStorage.setItem("bu_state2", JSON.stringify({ mode, saved, myName, p1, p2, gameType, gameStarted, player, playMode, level, history, histPos, onlineRoomId, isHost }));
     } catch {}
-  }, [restored, mode, saved, myName, p1, p2, gameType, gameStarted, player, playMode, level, history, histPos, skipped, done, passed, onlineRoomId, isHost]);
+  }, [restored, mode, saved, myName, p1, p2, gameType, gameStarted, player, playMode, level, history, histPos, onlineRoomId, isHost]);
 
   // ── The phone's Back button goes to the previous screen instead of leaving the site ──
   useEffect(() => {
@@ -146,31 +137,12 @@ function Home() {
     window.scrollTo(0, 0);
   };
 
-  const clearScores = () => {
-    setSkipped([]);
-    setDone([0, 0]);
-    setPassed([0, 0]);
-  };
-
   // Listen to Firestore for online rooms
   useEffect(() => {
     if (!onlineRoomId) return;
-    let prev: { history: string[]; histPos: number; player: 1 | 2 } | null = null;
     const unsub = onSnapshot(doc(db, "rooms", onlineRoomId), (docSnap) => {
       if (docSnap.exists()) {
         const data = docSnap.data();
-        const now = { history: data.history, histPos: data.histPos, player: data.player };
-        // Both devices see every move here, so counting here keeps their scores equal.
-        // shortcut: moves made while a device is offline are not counted, store the scores in the room if that matters
-        const result = prev && scoreMove(prev, now);
-        if (prev && result === "done") setDone(addTo(prev.player));
-        if (prev && result === "passed") {
-          const leftId = prev.history[prev.histPos];
-          setPassed(addTo(prev.player));
-          setSkipped(s => s.includes(leftId) ? s : [...s, leftId]);
-        }
-        if (result === "restart") clearScores();
-        prev = now;
         if (data.p2 && data.p1) setGameStarted(true); // both joined
         setP1(data.p1 || "");
         if (data.p2) setP2(data.p2);
@@ -188,7 +160,8 @@ function Home() {
   const isTruthOrDare = history.length ? history[0] === CHOOSE : gameType === "truth-dare";
   const choosing = history[histPos] === CHOOSE;
   const ended = history[histPos] === END;
-  const gameQ = CARD_BY_ID.get(history[histPos]) ?? null;
+  const gameQ = CARD_BY_ID.get(cardId(history[histPos])) ?? null;
+  const { done, passed, skipped } = readScores(history.slice(0, Math.max(histPos, 0)));
   const filtered = filter === "ALL" ? deck : deck.filter(q => q.displayCategory === filter);
   const browseQ = filtered[browseIdx] ?? null;
   const isSaved = (q: Question) => saved.some(s => s.id === q.id);
@@ -216,28 +189,22 @@ function Home() {
     if (move.flipped !== undefined) setFlipped(move.flipped);
   };
 
-  const show = (id: string, nextPlayer: 1 | 2) =>
-    play({ history: [...history.slice(0, histPos + 1), id], histPos: histPos + 1, player: nextPlayer, flipped: false });
+  const show = (id: string, nextPlayer: 1 | 2, result?: "done" | "passed") => {
+    const current = history[histPos];
+    play({
+      history: [...history.slice(0, histPos), result ? withResult(current, player, result) : current, id],
+      histPos: histPos + 1, player: nextPlayer, flipped: false,
+    });
+  };
 
   const nextId = (skippedNow: string[]) => isTruthOrDare ? CHOOSE : drawCard(questionPool(level), history, skippedNow);
 
-  const nextGame = () => {
-    if (!onlineRoomId) setDone(addTo(player)); // online moves are counted by the room listener
-    show(nextId(skipped), player === 1 ? 2 : 1);
-  };
+  const nextGame = () => show(nextId(skipped), player === 1 ? 2 : 1, "done");
 
   // Skip: the turn stays, and the skipped card can come back later
-  const skipGame = () => {
-    if (!gameQ) return;
-    const newSkipped = skipped.includes(gameQ.id) ? skipped : [...skipped, gameQ.id];
-    if (!onlineRoomId) {
-      setSkipped(newSkipped);
-      setPassed(addTo(player));
-    }
-    show(nextId(newSkipped), player);
-  };
+  const skipGame = () => { if (gameQ) show(nextId([...skipped, gameQ.id]), player, "passed"); };
 
-  const prevGame = () => play({ histPos: histPos - 1, player: player === 1 ? 2 : 1, flipped: false });
+  const prevGame = () => play({ histPos: histPos - 1, player: cardPlayer(history[histPos - 1]) ?? player, flipped: false });
 
   const choose = (pick: "truth" | "dare") =>
     show(drawCard(truthOrDarePool(pick, level, history, !!onlineRoomId), history, skipped), player);
@@ -246,10 +213,7 @@ function Home() {
 
   const endGame = () => play({ history: [...history.slice(0, histPos + 1), END], histPos: histPos + 1 });
   const keepPlaying = () => play({ histPos: histPos - 1 });
-  const playAgain = () => {
-    if (!onlineRoomId) clearScores(); // online, the room listener clears them on both devices
-    play({ history: [firstId()], histPos: 0, player: 1, flipped: false });
-  };
+  const playAgain = () => play({ history: [firstId()], histPos: 0, player: 1, flipped: false });
 
   const resetGame = () => {
     setGameStarted(false);
@@ -257,7 +221,6 @@ function Home() {
     setHistory([]);
     setHistPos(-1);
     setFlipped(false);
-    clearScores();
     setPlayer(1);
     setChatOpen(false);
     setRoomError(null);
@@ -291,7 +254,6 @@ function Home() {
   const enterRoom = (roomId: string, host: boolean) => {
     // The invite is used up: a refresh should return to this room, not to the join form
     window.history.replaceState({ mode: "game" }, "", window.location.pathname);
-    clearScores();
     setIsHost(host);
     setOnlineRoomId(roomId);
   };
@@ -347,7 +309,6 @@ function Home() {
   const startLocalGame = () => {
     setHistory([firstId()]);
     setHistPos(0);
-    clearScores();
     setFlipped(false);
     setPlayer(1);
     setGameStarted(true);
