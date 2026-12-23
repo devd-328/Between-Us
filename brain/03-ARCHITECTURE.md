@@ -33,7 +33,7 @@ There is one route, `/`. The `mode` state switches between `splash`, `browse` an
 
 ## Firestore data
 
-**Special history entries:** `choose` (a player is picking truth or dare) and `end` (the summary is showing) take the place of a card id. They keep both devices on the same screen without new room fields. `scoreMove` in `questions.ts` turns each room change into a score.
+**Special history entries:** `choose` (a player is picking truth or dare) and `end` (the summary is showing) take the place of a card id. They keep both devices on the same screen without new room fields. Once a player leaves a card, its entry becomes `id:player:done` or `id:player:passed`. `readScores` in `questions.ts` works out the score from these, so nothing else stores it.
 
 **Cards** are in `src/lib/deck.json`, not Firestore. Loading them from Firestore cost about 788 reads a visit, and the free plan allows 50,000 a day. The old `questions` collection is still there, unused.
 
