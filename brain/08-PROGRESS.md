@@ -16,12 +16,10 @@ Newest first.
 ## Known issues
 
 1. **The unused `questions` collection in Firestore still has repeats and blanks.** It has no effect on the app.
-2. **One lint error,** in the unused `stars.tsx`.
-3. **Online scores can differ** if a device misses moves while offline or refreshing.
+2. **Online scores can differ** if a device misses moves while offline or refreshing.
 
 ### Housekeeping
 
 - Security fixes are pending. Details are kept out of this public repository.
 - Old rooms and messages are never deleted.
 - `page.tsx` holds most of the app in about 600 lines.
-- Unused files are listed in [03-ARCHITECTURE.md](03-ARCHITECTURE.md).
