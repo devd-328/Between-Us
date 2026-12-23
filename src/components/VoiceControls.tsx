@@ -96,6 +96,8 @@ function VoiceChannel({ roomId, appId, playerRole }: { roomId: string, appId: st
   // Handle remote audio speaker mute/unmute
   useEffect(() => {
     audioTracks.forEach((track) => {
+      // The hook only subscribes. Without play() the call connects but is silent.
+      if (!track.isPlaying) track.play();
       // Safely set volume
       track.setVolume(speakerOn ? 100 : 0);
     });

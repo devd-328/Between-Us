@@ -6,7 +6,7 @@ last_updated: 2026-12-23
 
 This folder is the single source of truth for the project. If something is not here or in the code, it is not a fact.
 
-**Right now:** Truth or Dare, a 607-card deck, the new look and the new flow are merged into `main` (pull request 3). Open work is in the GitHub issues. Next: the owner tries it and reads the new cards, then anonymous sign-in (step 1 of [06-PLAN.md](06-PLAN.md)).
+**Right now:** A landing page, a feedback page, a reworked chat and the fix for silent voice calls are in pull request 18, not merged or deployed. Before merging, the owner publishes the new `firestore.rules` and adds the Gmail variables in Vercel, or feedback cannot be sent. Next: try chat and voice on two real phones, then anonymous sign-in (step 1 of [06-PLAN.md](06-PLAN.md)).
 
 ## Files in this folder
 

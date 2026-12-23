@@ -26,6 +26,19 @@ service cloud.firestore {
       }
     }
 
+    // Anyone can send feedback. Only the owner can read it, in the Firebase console.
+    match /feedback/{id} {
+      allow create: if validFeedback(request.resource.data);
+    }
+
+    function validFeedback(d) {
+      return d.keys().hasOnly(['kind', 'message', 'contact', 'timestamp'])
+        && d.kind in ['idea', 'problem', 'praise']
+        && d.message is string && d.message.size() > 0 && d.message.size() <= 2000
+        && d.contact is string && d.contact.size() <= 200
+        && d.timestamp == request.time;
+    }
+
     function validRoom(d) {
       return d.keys().hasOnly(['p1', 'p2', 'history', 'histPos', 'flipped', 'player', 'intensityPref', 'v1', 'v2'])
         && d.p1 is string && d.p1.size() > 0 && d.p1.size() <= 40

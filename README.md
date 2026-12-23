@@ -29,7 +29,7 @@
 | **Question Cards** | Take turns answering | Mild, Spicy, Deep, or Random |
 | **Browse** | Flip through the questions on your own | Filter by Fun, What If, Deep, Us or Late Night |
 
-The deck has 607 cards: 479 questions and 128 truths and dares. Every visit deals them in a new order, and a game shows unseen cards first.
+Every visit deals the cards in a new order, and a game shows unseen cards first.
 
 ## Playing together
 
@@ -65,6 +65,12 @@ NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID=
 NEXT_PUBLIC_AGORA_APP_ID=
 # Server only. Never add NEXT_PUBLIC_ to this one.
 AGORA_APP_CERTIFICATE=
+
+# Emails each feedback message. GMAIL_PASS is a Google app password, not the normal one.
+GMAIL_USER=
+GMAIL_PASS=
+# Optional, defaults to GMAIL_USER
+CONTACT_EMAIL=
 ```
 
 Publish `firestore.rules` to your Firebase project, then start the app:
@@ -73,12 +79,18 @@ Publish `firestore.rules` to your Firebase project, then start the app:
 npm run dev
 ```
 
-Open http://localhost:3000. The cards ship with the app, so one-device games and Browse do not read from the database.
+To try rooms, chat and feedback without touching your Firebase project, use a local database instead (needs Java 21 or later), and open http://localhost:3100:
+
+```bash
+npm run dev:emulator
+```
+
+Otherwise open http://localhost:3000. The cards ship with the app, so one-device games and Browse do not read from the database.
 
 ## Tests
 
 ```bash
-node --test questions.test.mjs
+node --test questions.test.mjs feedback-email.test.mjs
 ```
 
 The Firestore rules have their own tests, which run in a local emulator and need Java 21 or later:
@@ -91,8 +103,9 @@ npx firebase-tools@15 emulators:exec --only firestore --project demo-between-us 
 
 | Path | What it holds |
 |---|---|
-| `src/app/page.tsx` | Screens and game logic |
-| `src/components/` | Card, game setup, chat and voice |
+| `src/app/` | Landing page, `/play` and `/feedback` |
+| `src/components/Game.tsx` | Game screens and logic |
+| `src/components/` | Card, game setup, chat, voice and feedback form |
 | `src/lib/deck.json` | Every card. Only add new ones at the end of a list, because rooms store positions |
 | `firestore.rules` | What the app may read and write |
 | `brain/` | Project notes, decisions and plan |
