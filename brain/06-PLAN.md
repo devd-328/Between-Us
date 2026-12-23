@@ -19,6 +19,10 @@
 - [x] **7. Truth or Dare, more cards, new look, better flow** (2026-12-23)
 - [ ] **8. Owner reads the new cards** in `src/lib/deck.json` and tries both games on real phones.
 - [x] **9. Delete unused files** (2026-12-23)
+- [ ] **10. Landing page, feedback page and better chat.** Built 2026-12-23.
+  - [ ] Owner reads and publishes the new `firestore.rules`
+  - [ ] Merge, then send one message from the live feedback page
+  - [ ] Try the chat on a real iPhone and Android phone, with the keyboard open
 
 ## After that
 

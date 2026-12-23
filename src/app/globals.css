@@ -5,6 +5,8 @@
 @custom-variant dark (&:is(.dark *));
 /* Phones on their side: too short for the card and the buttons in one column */
 @custom-variant short (@media (orientation: landscape) and (max-height: 520px));
+/* Wide enough to keep the chat open beside the card. Same query as DOCKED in Game.tsx */
+@custom-variant docked (@media (min-width: 1024px) and (min-height: 521px));
 
 @theme inline {
   /* ── Between Us Brand Colors ── */
@@ -92,6 +94,7 @@
   }
 
   html {
+    color-scheme: dark;
     scroll-behavior: smooth;
     -webkit-text-size-adjust: 100%;
     font-size: 17px;

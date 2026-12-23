@@ -1,0 +1,577 @@
+"use client";
+
+import { useState, useEffect, useRef } from "react";
+import Link from "next/link";
+import { AnimatePresence, motion, MotionConfig } from "framer-motion";
+import FlipCard, { heatOf } from "@/components/FlipCard";
+import GameSetup, { type GameType, type PlayMode } from "@/components/GameSetup";
+import ChatOverlay from "@/components/ChatOverlay";
+import { useChat } from "@/hooks/useChat";
+import { CARD_BY_ID, CHOOSE, END, QUESTIONS, cardId, cardPlayer, drawCard, questionPool, readScores, shuffle, truthOrDarePool, withResult, type Level, type Question } from "@/lib/questions";
+import { db } from "@/lib/firebase";
+import { doc, setDoc, updateDoc, onSnapshot, getDoc } from "firebase/firestore";
+import { ArrowLeft, Share2, Bookmark, BookmarkCheck, Layers, Users, Flame, SkipForward, MessageCircle, X } from "lucide-react";
+
+const FILTERS = ["ALL", "FUN", "WHAT IF", "DEEP", "US", "LATE NIGHT"];
+
+const HOME = [
+  { id: "truth-dare", icon: Flame, title: "Truth or Dare", text: "Pick one. It gets braver every round." },
+  { id: "questions", icon: Users, title: "Question Cards", text: "Take turns, two players, one deck." },
+  { id: "browse", icon: Layers, title: "Browse", text: "Flip through the cards on your own." },
+] as const;
+
+// A small rule under each revealed question, so the listening player has a part too
+const TWISTS = [
+  (a: string, b: string) => `${b}, guess what ${a} will say first.`,
+  (a: string) => `${a}, say the first thing that comes to mind.`,
+  (_: string, b: string) => `${b} gets one follow-up question.`,
+  (a: string, b: string) => `When ${a} is done, ${b} answers it too.`,
+  (a: string, b: string) => `${b}, is ${a} telling the whole truth?`,
+];
+
+type Mode = "splash" | "browse" | "game";
+type Move = Partial<{ history: string[]; histPos: number; player: 1 | 2; flipped: boolean }>;
+
+const generateRoomId = () => Math.random().toString(36).substring(2, 7).padEnd(5, "0").toUpperCase();
+
+const pill = "text-[0.85rem] border rounded-full px-3 min-[360px]:px-4 py-3 whitespace-nowrap transition-colors flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed";
+const quiet = "border-card-border text-text-muted hover:text-text-main hover:border-text-dim";
+const main = "brand-gradient border-transparent text-white font-medium shadow-[0_0_20px_rgba(123,107,191,0.3)]";
+const corner = "absolute top-6 z-20 text-text-dim hover:text-text-main transition-colors p-3 rounded-full hover:bg-white/5";
+
+// Wide screens keep the chat beside the card. Same query as the docked variant in globals.css
+const DOCKED = "(min-width: 1024px) and (min-height: 521px)";
+
+export default function Game() {
+  return (
+    <MotionConfig reducedMotion="user">
+      <Home />
+    </MotionConfig>
+  );
+}
+
+function Home() {
+  const [mode, setMode] = useState<Mode>("splash");
+  const [restored, setRestored] = useState(false);
+
+  // Browse state
+  const [deck, setDeck] = useState<Question[]>([]);
+  const [filter, setFilter] = useState("ALL");
+  const [browseIdx, setBrowseIdx] = useState(0);
+  const [browseFlipped, setBrowseFlipped] = useState(false);
+  const [saved, setSaved] = useState<Question[]>([]);
+
+  // Setup state
+  const [gameType, setGameType] = useState<GameType>("questions");
+  const [playMode, setPlayMode] = useState<PlayMode>("local");
+  const [level, setLevel] = useState<Level>("random");
+  const [myName, setMyName] = useState("");
+  const [roomIdInput, setRoomIdInput] = useState("");
+  const [onlineLoading, setOnlineLoading] = useState(false);
+  const [roomError, setRoomError] = useState<string | null>(null);
+
+  // Game state
+  const [p1, setP1] = useState("");
+  const [p2, setP2] = useState("");
+  const [gameStarted, setGameStarted] = useState(false);
+  const [history, setHistory] = useState<string[]>([]);
+  const [histPos, setHistPos] = useState(-1);
+  const [flipped, setFlipped] = useState(false);
+  const [player, setPlayer] = useState<1 | 2>(1);
+  const [inviteText, setInviteText] = useState("Invite");
+  const [onlineRoomId, setOnlineRoomId] = useState<string | null>(null);
+  const [isHost, setIsHost] = useState(true);
+  const [chatOpen, setChatOpen] = useState(false);
+
+
+  // ── Restore from sessionStorage on first client render ──
+  /* eslint-disable react-hooks/set-state-in-effect -- must run after hydration, the server has no sessionStorage or shuffle */
+  useEffect(() => {
+    setDeck(shuffle(QUESTIONS));
+    const room = new URLSearchParams(window.location.search).get("room");
+    try {
+      const s = JSON.parse(sessionStorage.getItem("bu_state2") ?? "{}");
+      if (s.saved) setSaved(s.saved);
+      if (s.myName) setMyName(s.myName);
+      // An invite link always wins over the game this tab was in
+      if (s.mode && !room) {
+        setMode(s.mode);
+        setP1(s.p1);
+        setP2(s.p2);
+        setGameType(s.gameType);
+        setGameStarted(s.gameStarted);
+        setPlayer(s.player);
+        setPlayMode(s.playMode);
+        setLevel(s.level);
+        setHistory(s.history);
+        setHistPos(s.histPos);
+        setOnlineRoomId(s.onlineRoomId);
+        setIsHost(s.isHost);
+      }
+    } catch { /* ignore private/incognito */ }
+    if (room) {
+      setPlayMode("join");
+      setRoomIdInput(room.toUpperCase().slice(0, 5));
+      setMode("game");
+    }
+    setRestored(true);
+  }, []);
+  /* eslint-enable react-hooks/set-state-in-effect */
+
+  // ── Persist to sessionStorage, but never before the restore above has run ──
+  useEffect(() => {
+    if (!restored) return;
+    try {
+      sessionStorage.setItem("bu_state2", JSON.stringify({ mode, saved, myName, p1, p2, gameType, gameStarted, player, playMode, level, history, histPos, onlineRoomId, isHost }));
+    } catch {}
+  }, [restored, mode, saved, myName, p1, p2, gameType, gameStarted, player, playMode, level, history, histPos, onlineRoomId, isHost]);
+
+  // ── The phone's Back button goes to the previous screen instead of leaving the site ──
+  useEffect(() => {
+    const onPop = (e: PopStateEvent) => { setMode(e.state?.mode ?? "splash"); setChatOpen(false); };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+  const goTo = (m: Mode) => {
+    window.history.pushState({ mode: m }, "");
+    setMode(m);
+    window.scrollTo(0, 0);
+  };
+
+  // Where the chat covers the card it gets its own history entry, so the Back button closes it
+  const openChat = () => {
+    if (!window.matchMedia(DOCKED).matches) window.history.pushState({ mode: "game", chat: true }, "");
+    setChatOpen(true);
+  };
+  const closeChat = () => {
+    if (window.history.state?.chat) window.history.back();
+    setChatOpen(false);
+    chatButton.current?.focus({ preventScroll: true });
+  };
+
+  // Listen to Firestore for online rooms
+  useEffect(() => {
+    if (!onlineRoomId) return;
+    const unsub = onSnapshot(doc(db, "rooms", onlineRoomId), (docSnap) => {
+      if (docSnap.exists()) {
+        const data = docSnap.data();
+        if (data.p2 && data.p1) setGameStarted(true); // both joined
+        setP1(data.p1 || "");
+        if (data.p2) setP2(data.p2);
+        setHistory(data.history || []);
+        setHistPos(data.histPos ?? -1);
+        setFlipped(data.flipped || false);
+        setPlayer(data.player || 1);
+        if (data.intensityPref) setLevel(data.intensityPref);
+      }
+    });
+    return () => unsub();
+  }, [onlineRoomId]);
+
+  // Derived
+  const isTruthOrDare = history.length ? history[0] === CHOOSE : gameType === "truth-dare";
+  const choosing = history[histPos] === CHOOSE;
+  const ended = history[histPos] === END;
+  const gameQ = CARD_BY_ID.get(cardId(history[histPos])) ?? null;
+  const { done, passed, skipped } = readScores(history.slice(0, Math.max(histPos, 0)));
+  const filtered = filter === "ALL" ? deck : deck.filter(q => q.displayCategory === filter);
+  const browseQ = filtered[browseIdx] ?? null;
+  const isSaved = (q: Question) => saved.some(s => s.id === q.id);
+  const isMyTurn = !onlineRoomId || player === (isHost ? 1 : 2);
+  const p1Label = p1.trim() || "Player 1";
+  const p2Label = p2.trim() || "Player 2";
+  const totalDone = done[0] + done[1];
+  const passedWord = isTruthOrDare ? "passed" : "skipped";
+  const { messages, unreadCount, preview } = useChat(onlineRoomId, isHost ? p1Label : p2Label, chatOpen);
+  const chatButton = useRef<HTMLButtonElement>(null);
+  const [active, other] = player === 1 ? [p1Label, p2Label] : [p2Label, p1Label];
+
+  const toggleSave = (q: Question) =>
+    setSaved(prev => prev.some(s => s.id === q.id) ? prev.filter(s => s.id !== q.id) : [...prev, q]);
+
+  const showBrowse = (idx: number) => { setBrowseIdx(idx); setBrowseFlipped(false); };
+
+  // Every change to a running game goes through here: to the room when online, to this device when not
+  const play = (move: Move) => {
+    if (onlineRoomId) {
+      updateDoc(doc(db, "rooms", onlineRoomId), move).catch(console.error);
+      return;
+    }
+    if (move.history) setHistory(move.history);
+    if (move.histPos !== undefined) setHistPos(move.histPos);
+    if (move.player) setPlayer(move.player);
+    if (move.flipped !== undefined) setFlipped(move.flipped);
+  };
+
+  const show = (id: string, nextPlayer: 1 | 2, result?: "done" | "passed") => {
+    const current = history[histPos];
+    play({
+      history: [...history.slice(0, histPos), result ? withResult(current, player, result) : current, id],
+      histPos: histPos + 1, player: nextPlayer, flipped: false,
+    });
+  };
+
+  const nextId = (skippedNow: string[]) => isTruthOrDare ? CHOOSE : drawCard(questionPool(level), history, skippedNow);
+
+  const nextGame = () => show(nextId(skipped), player === 1 ? 2 : 1, "done");
+
+  // Skip: the turn stays, and the skipped card can come back later
+  const skipGame = () => { if (gameQ) show(nextId([...skipped, gameQ.id]), player, "passed"); };
+
+  const prevGame = () => play({ histPos: histPos - 1, player: cardPlayer(history[histPos - 1]) ?? player, flipped: false });
+
+  const choose = (pick: "truth" | "dare") =>
+    show(drawCard(truthOrDarePool(pick, level, history, !!onlineRoomId), history, skipped), player);
+
+  const firstId = () => isTruthOrDare ? CHOOSE : drawCard(questionPool(level), [], []);
+
+  const endGame = () => play({ history: [...history.slice(0, histPos + 1), END], histPos: histPos + 1 });
+  const keepPlaying = () => play({ histPos: histPos - 1 });
+  const playAgain = () => play({ history: [firstId()], histPos: 0, player: 1, flipped: false });
+
+  const resetGame = () => {
+    setGameStarted(false);
+    setOnlineRoomId(null);
+    setHistory([]);
+    setHistPos(-1);
+    setFlipped(false);
+    setPlayer(1);
+    setChatOpen(false);
+    setRoomError(null);
+  };
+
+  const leaveGame = () => { if (window.confirm("Leave this game? The score will be lost.")) resetGame(); };
+
+  const openGame = (type: GameType) => {
+    const running = gameStarted || onlineRoomId;
+    if (running && isTruthOrDare !== (type === "truth-dare")) {
+      if (!window.confirm("You have another game open. Leave it and start a new one?")) return;
+      resetGame();
+    }
+    if (!running) setLevel("random");
+    setGameType(type);
+    goTo("game");
+  };
+
+  const invite = async () => {
+    try {
+      const url = new URL("/play", window.location.origin);
+      if (onlineRoomId) url.searchParams.set("room", onlineRoomId);
+      await navigator.clipboard.writeText(url.toString());
+      setInviteText("Link copied!");
+    } catch {
+      setInviteText("Copy failed");
+    }
+    setTimeout(() => setInviteText("Invite"), 2000);
+  };
+
+  const enterRoom = (roomId: string, host: boolean) => {
+    // The invite is used up: a refresh should return to this room, not to the join form
+    window.history.replaceState({ mode: "game" }, "", window.location.pathname);
+    setIsHost(host);
+    setOnlineRoomId(roomId);
+  };
+
+  const handleCreateRoom = async () => {
+    setOnlineLoading(true);
+    setRoomError(null);
+    const roomId = generateRoomId();
+    try {
+      await setDoc(doc(db, "rooms", roomId), {
+        p1: myName.trim(),
+        p2: "",
+        history: [firstId()],
+        histPos: 0,
+        flipped: false,
+        player: 1,
+        intensityPref: level
+      });
+      enterRoom(roomId, true);
+    } catch (e) {
+      console.error(e);
+      setRoomError("Could not create the room. Please try again.");
+    } finally {
+      setOnlineLoading(false);
+    }
+  };
+
+  const handleJoinRoom = async () => {
+    setOnlineLoading(true);
+    setRoomError(null);
+    const name = myName.trim();
+    try {
+      const roomRef = doc(db, "rooms", roomIdInput);
+      const room = (await getDoc(roomRef)).data();
+      if (!room) {
+        setRoomError("Room not found. Check the code.");
+      } else if (room.p1 === name) {
+        setRoomError("The host already uses that name. Please pick another."); // chat tells players apart by name
+      } else if (room.p2 && room.p2 !== name) {
+        setRoomError("This room is full. To rejoin, use the same name as before.");
+      } else {
+        await updateDoc(roomRef, { p2: name });
+        enterRoom(roomIdInput, false);
+      }
+    } catch (e) {
+      console.error(e);
+      setRoomError("Could not join the room. Please try again.");
+    } finally {
+      setOnlineLoading(false);
+    }
+  };
+
+  const startLocalGame = () => {
+    setHistory([firstId()]);
+    setHistPos(0);
+    setFlipped(false);
+    setPlayer(1);
+    setGameStarted(true);
+  };
+
+  // ── SPLASH ──────────────────────────────────────────────────────
+  if (mode === "splash") {
+    const peek = deck[0];
+    return (
+      <main className="flex flex-col items-center justify-center min-h-dvh px-5 py-12 relative z-10 w-full max-w-[460px] mx-auto text-center">
+        <h1 className="whitespace-nowrap text-[clamp(1.9rem,10.5vw,2.9rem)] font-black tracking-[0.12em] uppercase brand-gradient-text leading-none"><Link href="/">Between Us</Link></h1>
+        <p className="text-text-muted mt-4">What are you two playing?</p>
+
+        {/* A half-hidden question from today's shuffle */}
+        <div className="h-24 my-8 w-full flex items-center justify-center">
+          {peek && (
+            <motion.button
+              initial={{ opacity: 0, y: 30, rotate: 6 }}
+              animate={{ opacity: 1, y: 0, rotate: -2 }}
+              transition={{ type: "spring", stiffness: 120, damping: 16 }}
+              onClick={() => { setFilter("ALL"); showBrowse(0); goTo("browse"); }}
+              aria-label="See tonight's question"
+              className="card-face !relative !inset-auto !p-5 w-full max-w-[340px] text-left"
+              style={{ "--heat": heatOf(peek) } as React.CSSProperties}
+            >
+              <span className="font-serif text-[1.3rem] leading-snug text-text-main peek-fade">{peek.text}</span>
+            </motion.button>
+          )}
+        </div>
+
+        <div className="flex flex-col gap-3 w-full">
+          {HOME.map(({ id, icon: Icon, title, text }) => {
+            const running = id !== "browse" && (gameStarted || onlineRoomId) && isTruthOrDare === (id === "truth-dare");
+            return (
+              <button key={id}
+                onClick={() => { if (id === "browse") { setDeck(shuffle); showBrowse(0); goTo("browse"); } else openGame(id); }}
+                className="group w-full flex items-center gap-4 bg-bg-panel/70 border border-card-border rounded-2xl p-4 text-left transition-colors hover:border-accent hover:bg-bg-elevated">
+                <span className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 ${id === "truth-dare" ? "bg-rose/15 text-rose" : "bg-accent/15 text-accent-alt"}`}><Icon size={22} /></span>
+                <span className="flex-1">
+                  <span className="block text-[1.05rem] font-semibold text-text-main">{title}</span>
+                  <span className="block text-[0.85rem] text-text-muted">{running ? "Continue your game" : text}</span>
+                </span>
+                <span aria-hidden className="text-text-dim transition-transform group-hover:translate-x-1">→</span>
+              </button>
+            );
+          })}
+        </div>
+        <Link href="/feedback" className="mt-8 px-4 py-2 text-[0.85rem] text-text-muted hover:text-text-main underline underline-offset-4 transition-colors">Send feedback</Link>
+      </main>
+    );
+  }
+
+  // ── BROWSE ──────────────────────────────────────────────────────
+  if (mode === "browse") return (
+    <main className="flex flex-col items-center min-h-dvh overflow-x-clip relative z-10 w-full max-w-[460px] mx-auto px-5 pt-7 pb-16">
+      {browseQ && <div className="heat-glow -z-10" style={{ "--heat": heatOf(browseQ) } as React.CSSProperties} />}
+      <button onClick={() => goTo("splash")} aria-label="Back to home" className={`${corner} left-2`}><ArrowLeft size={22} /></button>
+      <h1 className="text-[1.4rem] font-extrabold tracking-[0.12em] uppercase brand-gradient-text h-11 flex items-center mb-5">Between Us</h1>
+
+      <div className="w-full flex gap-2 mb-7 overflow-x-auto pb-1 no-scrollbar">
+        {FILTERS.map(tab => (
+          <button key={tab} aria-pressed={filter === tab} onClick={() => { setFilter(tab); showBrowse(0); }}
+            className={`shrink-0 text-[0.78rem] tracking-[0.06em] rounded-full border px-4 py-2.5 transition-colors ${filter === tab ? "border-accent text-accent-alt bg-accent/15" : quiet}`}>{tab}</button>
+        ))}
+      </div>
+
+      {browseQ && (
+        <>
+          <FlipCard key={browseQ.id} question={browseQ} isFlipped={browseFlipped} onFlip={() => setBrowseFlipped(f => !f)} />
+
+          <div className="flex gap-3 mt-9 w-full max-w-[360px]">
+            <button onClick={() => toggleSave(browseQ)} aria-pressed={isSaved(browseQ)} className={`${pill} ${isSaved(browseQ) ? "border-rose text-rose" : quiet}`}>
+              {isSaved(browseQ) ? <BookmarkCheck size={16} /> : <Bookmark size={16} />} {isSaved(browseQ) ? "Saved" : "Save"}
+            </button>
+            <button onClick={() => showBrowse((browseIdx + 1) % filtered.length)} className={`${pill} ${main} flex-1`}>Next card →</button>
+          </div>
+
+          <div className="w-full max-w-[360px] h-[3px] mt-7 bg-card-border rounded-full overflow-hidden">
+            <div className="h-full bg-accent rounded-full transition-all duration-500" style={{ width: `${((browseIdx + 1) / filtered.length) * 100}%` }} />
+          </div>
+        </>
+      )}
+
+      {saved.length > 0 && (
+        <section className="w-full mt-10">
+          <h2 className="text-[0.95rem] text-text-muted mb-3">Saved cards</h2>
+          <ul className="flex flex-col gap-2">
+            {saved.map(q => (
+              <li key={q.id} className="bg-bg-panel border border-card-border rounded-xl p-4 flex items-start gap-3">
+                <div className="flex-1">
+                  <p className="font-serif text-[1.15rem] leading-snug text-text-main">{q.text}</p>
+                  <span className="text-[0.75rem] text-accent">{q.displayCategory}</span>
+                </div>
+                <button onClick={() => toggleSave(q)} aria-label={`Remove: ${q.text}`} className="text-text-dim hover:text-rose transition-colors p-2 -m-1"><X size={16} /></button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </main>
+  );
+
+  // ── WAITING FOR PLAYER 2 ────────────────────────────────────────
+  if (!gameStarted && onlineRoomId && isHost) return (
+    <main className="flex flex-col items-center justify-center min-h-dvh px-5 py-20 relative z-10 w-full max-w-[460px] mx-auto text-center">
+      <button onClick={resetGame} aria-label="Close this room" className={`${corner} left-2`}><ArrowLeft size={22} /></button>
+      <h1 className="font-serif text-[2.2rem] leading-tight font-light text-text-main mb-2">Your deck is ready</h1>
+      <p className="text-text-muted mb-8">Send the link. The game starts when your partner joins.</p>
+      <div className="w-full bg-bg-panel border border-card-border rounded-2xl p-7">
+        <p className="text-[0.85rem] text-text-muted mb-2">Room code</p>
+        <p className="font-mono text-[2.4rem] tracking-[0.18em] text-accent-alt mb-6">{onlineRoomId}</p>
+        <button onClick={invite} className={`${pill} ${main} w-full`}><Share2 size={16} /> {inviteText === "Invite" ? "Copy invite link" : inviteText}</button>
+      </div>
+      <p className="mt-6 text-[0.85rem] text-text-dim animate-pulse">Waiting for your partner…</p>
+    </main>
+  );
+
+  // ── SETUP ───────────────────────────────────────────────────────
+  if (!gameStarted) return (
+    <GameSetup
+      gameType={gameType} playMode={playMode} onPlayMode={m => { setPlayMode(m); setRoomError(null); }}
+      p1={p1} onP1={setP1} p2={p2} onP2={setP2} myName={myName} onMyName={setMyName}
+      roomCode={roomIdInput} onRoomCode={setRoomIdInput} level={level} onLevel={setLevel}
+      error={roomError} busy={onlineLoading} onBack={() => goTo("splash")}
+      onStart={playMode === "local" ? startLocalGame : playMode === "create" ? handleCreateRoom : handleJoinRoom}
+    />
+  );
+
+  // ── GAME ────────────────────────────────────────────────────────
+  return (
+    <>
+      <main className={`relative z-10 w-full overflow-x-clip max-w-[460px] short:max-w-[820px] px-5 pt-7 pb-12 flex flex-col items-center min-h-dvh mx-auto transition-[right] duration-300 motion-reduce:transition-none right-0 ${chatOpen ? "docked:right-48" : ""}`}>
+        <div className="heat-glow -z-10" style={{ "--heat": gameQ ? heatOf(gameQ) : "var(--heat-2)" } as React.CSSProperties} />
+        {!ended && <button onClick={leaveGame} aria-label="Leave game" className={`${corner} left-2`}><ArrowLeft size={22} /></button>}
+        {onlineRoomId && (
+          <button ref={chatButton} onClick={chatOpen ? closeChat : openChat} aria-expanded={chatOpen} aria-label={unreadCount ? `Open chat, ${unreadCount} unread` : chatOpen ? "Close chat" : "Open chat"} className={`${corner} right-2`}>
+            <MessageCircle size={22} />
+            {unreadCount > 0 && (
+              <span className="absolute top-1 right-1 bg-rose text-bg-base text-[0.65rem] font-bold px-1 rounded-full min-w-[18px] h-[18px] flex items-center justify-center">{unreadCount}</span>
+            )}
+          </button>
+        )}
+        <h1 className="text-[1.2rem] font-extrabold tracking-[0.1em] uppercase brand-gradient-text h-11 flex items-center mb-5">{isTruthOrDare ? "Truth or Dare" : "Between Us"}</h1>
+
+        {ended ? (
+          <motion.section initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-[360px] my-auto py-6 text-center">
+            <div role="status">
+              <h2 className="font-serif text-[2.2rem] leading-tight font-light text-text-main text-balance mb-2">That was the two of you</h2>
+              <p className="text-text-muted mb-8">{totalDone === 1 ? "1 card" : `${totalDone} cards`} {isTruthOrDare ? "done" : "answered"} together.</p>
+            </div>
+            <dl className="grid grid-cols-2 gap-3 mb-8">
+              {([p1Label, p2Label]).map((name, i) => (
+                <div key={i} className={`min-w-0 rounded-2xl border px-4 py-6 ${i === 0 ? "bg-p1/15 border-p1/50 text-p1" : "bg-p2/15 border-p2/50 text-p2"}`}>
+                  <dt className="truncate text-[0.95rem]">{name}</dt>
+                  <dd className="text-[2.8rem] font-semibold leading-tight">{done[i]}</dd>
+                  <dd className="text-[0.85rem] text-text-muted">{isTruthOrDare ? "done" : "answered"}, {passed[i]} {passedWord}</dd>
+                </div>
+              ))}
+            </dl>
+            <div className="flex flex-col gap-3">
+              <button onClick={playAgain} className={`${pill} ${main}`}>Play again</button>
+              <button onClick={keepPlaying} className={`${pill} ${quiet}`}>Keep playing this game</button>
+              <button onClick={() => { resetGame(); goTo("splash"); }} className={`${pill} ${quiet}`}>Go home</button>
+            </div>
+          </motion.section>
+        ) : <div className="w-full flex flex-col items-center gap-6 short:flex-row short:justify-center short:gap-10">
+          <div className="w-full max-w-[360px] flex flex-col items-center">
+            {choosing ? (
+              <motion.div key={histPos} initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} className="w-full text-center flex flex-col justify-center min-h-[clamp(300px,54dvh,500px)]">
+                <p className="font-serif text-[1.9rem] leading-tight text-text-main mb-7" aria-live="polite">
+                  {isMyTurn ? `${active}, truth or dare?` : `${active} is choosing…`}
+                </p>
+                <div className="grid grid-cols-2 gap-4">
+                  {(["truth", "dare"] as const).map(pick => (
+                    <button key={pick} onClick={() => choose(pick)} disabled={!isMyTurn}
+                      style={{ "--heat": pick === "truth" ? "var(--heat-1)" : "var(--heat-5)" } as React.CSSProperties}
+                      className={`card-face card-pattern !relative !inset-auto h-[clamp(170px,32dvh,250px)] items-center justify-center gap-2 transition-transform duration-300 enabled:hover:-translate-y-2 enabled:active:scale-95 disabled:opacity-50 ${pick === "truth" ? "-rotate-3" : "rotate-3"}`}>
+                      <span className="font-serif text-[2rem] heat-text capitalize">{pick}</span>
+                      <span className="text-[0.85rem] text-text-muted">{pick === "truth" ? "Say it" : "Do it"}</span>
+                    </button>
+                  ))}
+                </div>
+              </motion.div>
+            ) : gameQ
+              ? <FlipCard key={`${histPos}-${gameQ.id}`} question={gameQ} isFlipped={flipped} onFlip={() => play({ flipped: !flipped })} disabled={!isMyTurn} />
+              : <p className="text-text-muted py-20">This card is missing. Leave the game and start a new one.</p>}
+          </div>
+
+          <div className="w-full max-w-[360px] flex flex-col gap-4">
+            <p className="min-h-[2.6em] flex items-center justify-center text-center text-[0.95rem] text-text-muted text-balance" aria-live="polite">
+              {choosing || !gameQ ? "" : !flipped ? `${active}, this one is yours.`
+                : gameQ.displayCategory === "DARE" ? `${other} decides if it counts.`
+                : TWISTS[histPos % TWISTS.length](active, other)}
+            </p>
+
+            {gameQ && (
+              <div className="flex gap-2">
+                {!isTruthOrDare && (
+                  <button onClick={prevGame} disabled={histPos <= 0 || !isMyTurn} aria-label="Previous card" className={`${pill} ${quiet}`}><ArrowLeft size={16} /></button>
+                )}
+                <button onClick={() => toggleSave(gameQ)} aria-pressed={isSaved(gameQ)} aria-label={isSaved(gameQ) ? "Remove from saved" : "Save card"} className={`${pill} ${isSaved(gameQ) ? "border-rose text-rose" : quiet}`}>
+                  {isSaved(gameQ) ? <BookmarkCheck size={16} /> : <Bookmark size={16} />}
+                </button>
+                <button onClick={skipGame} disabled={!isMyTurn} className={`${pill} ${quiet}`}><SkipForward size={16} /> {isTruthOrDare ? "Pass" : "Skip"}</button>
+                <button onClick={nextGame} disabled={!isMyTurn || !flipped} className={`${pill} ${main} flex-1`}>{isTruthOrDare ? "Done" : "Next →"}</button>
+              </div>
+            )}
+
+            {/* Whose turn it is, with each player's score. Tap a name to hand over the turn. */}
+            <div className="grid grid-cols-2 gap-2">
+              {([1, 2] as const).map(p => (
+                <button key={p} aria-pressed={player === p} disabled={!isMyTurn} onClick={() => play({ player: p })}
+                  className={`min-w-0 flex items-center justify-between gap-2 rounded-xl border px-4 py-3 transition-colors ${player === p ? p === 1 ? "bg-p1/15 border-p1/50 text-p1" : "bg-p2/15 border-p2/50 text-p2" : "bg-bg-panel border-card-border text-text-dim"}`}>
+                  <span className="truncate text-[0.95rem]">{p === 1 ? p1Label : p2Label}</span>
+                  <span className="font-bold text-[1.1rem]">{done[p - 1]}</span>
+                </button>
+              ))}
+            </div>
+            <p className="text-center text-[0.8rem] text-text-dim">{totalDone} {isTruthOrDare ? "done" : "answered"}, {passed[0] + passed[1]} {passedWord}</p>
+            <button onClick={endGame} className="self-center text-[0.85rem] text-text-muted hover:text-text-main underline underline-offset-4 px-4 py-2 transition-colors">End game</button>
+          </div>
+        </div>}
+      </main>
+
+      <AnimatePresence>
+        {preview && (
+          <motion.button key={preview.id} onClick={openChat}
+            initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
+            className="fixed z-30 top-20 inset-x-5 mx-auto max-w-[360px] rounded-2xl border border-accent/40 bg-bg-elevated px-4 py-3 text-left shadow-lg">
+            <span role="status">
+              <span className="block truncate text-[0.8rem] text-accent-alt">{preview.senderName}</span>
+              <span className="block line-clamp-2 [overflow-wrap:anywhere] text-[0.95rem] text-text-main">{preview.text}</span>
+            </span>
+          </motion.button>
+        )}
+      </AnimatePresence>
+
+      {onlineRoomId && (
+        <ChatOverlay
+          roomId={onlineRoomId}
+          currentPlayerName={isHost ? p1Label : p2Label}
+          otherPlayerName={isHost ? p2Label : p1Label}
+          question={gameQ && flipped ? gameQ.text : undefined}
+          playerRole={isHost ? "p1" : "p2"}
+          messages={messages}
+          isOpen={chatOpen}
+          onClose={closeChat}
+        />
+      )}
+    </>
+  );
+}

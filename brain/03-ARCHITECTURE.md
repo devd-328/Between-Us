@@ -8,7 +8,13 @@ Installed versions: Next.js 16.5.3 (App Router, React Compiler on), React 19.2.4
 
 | File | What it does |
 |---|---|
-| `src/app/page.tsx` | The whole app: all screens, state and game logic, in one client component |
+| `src/app/page.tsx` | Landing page |
+| `src/app/play/page.tsx` | Shows the game |
+| `src/app/feedback/page.tsx` | Feedback form, portfolio and contact links |
+| `src/components/Game.tsx` | The whole game: all screens, state and game logic, in one client component |
+| `src/components/TryCard.tsx` | The card visitors can flip on the landing page |
+| `src/components/FeedbackForm.tsx` | Saves feedback to Firestore, and offers email if that fails |
+| `src/lib/contact.ts` | The owner's public contact links |
 | `src/app/layout.tsx` | Fonts and page metadata |
 | `src/app/globals.css` | Colour tokens and brand styles |
 | `src/app/api/token/route.ts` | Makes a 1-hour Agora voice token for a room |
@@ -17,7 +23,7 @@ Installed versions: Next.js 16.5.3 (App Router, React Compiler on), React 19.2.4
 | `src/components/ChatOverlay.tsx` | Chat panel, and the home of the voice buttons |
 | `src/components/VoiceControls.tsx` | Joins, leaves and mutes the voice call |
 | `src/components/LottieBackground.tsx` | Starfield. It does not use Lottie, despite the name |
-| `src/hooks/useChat.ts` | Listens for messages, counts unread, plays the sound |
+| `src/hooks/useChat.ts` | Listens for messages, counts unread, shows the preview, plays the sound |
 | `src/lib/questions.ts` | Builds the cards from the deck, picks the next card, shuffle. Tested by `questions.test.mjs` |
 | `src/lib/deck.json` | Every question, truth and dare. **Only add texts at the end of a list:** online rooms store positions |
 | `src/lib/firebase.ts` | Firestore connection. Uses long polling on Safari and iPhones, where the default connection held back updates |
@@ -27,7 +33,9 @@ Installed versions: Next.js 16.5.3 (App Router, React Compiler on), React 19.2.4
 
 ## Screens
 
-There is one route, `/`. The `mode` state switches between `splash`, `browse` and `game`. An invite link is `/?room=CODE`, which opens the join form with the code filled in. The browser Back button moves between screens.
+There are three routes: `/` (landing), `/play` (the game) and `/feedback`. In `/play`, the `mode` state switches between `splash`, `browse` and `game`. An invite link is `/play?room=CODE`, which opens the join form with the code filled in. Older links, `/?room=CODE`, are redirected in `next.config.ts`. The browser Back button moves between screens, and closes the chat first when it covers the card.
+
+On screens at least 1024px wide the chat sits beside the card. Below that it covers the card and shows the question at the top.
 
 ## Firestore data
 
@@ -60,6 +68,8 @@ Mild shows levels 1 and 2, Spicy shows 3, Deep shows 4 and 5. Truths and dares h
 
 **`rooms/{CODE}/messages/{id}`**: `text`, `senderName`, `timestamp`.
 
+**`feedback/{id}`**: `kind` (`idea`, `problem` or `praise`), `message`, `contact`, `timestamp`. Anyone can add one. Nobody can read them through the app: the owner reads them in the Firebase console.
+
 Nothing deletes old rooms or messages.
 
 ## How online play works
@@ -72,7 +82,7 @@ Nothing deletes old rooms or messages.
 
 ## State saved in the browser
 
-`sessionStorage` (one `bu_state2` key) keeps the mode, names, turn, history, scores, saved questions, room code and role through a refresh. It ends when the tab closes. An invite link overrides it.
+`sessionStorage` (one `bu_state2` key) keeps the mode, names, turn, history, scores, saved questions, room code and role through a refresh. `bu_seen_CODE` keeps how many chat messages were read. Both end when the tab closes. An invite link overrides it.
 
 ## Environment variables (names only)
 
@@ -80,4 +90,4 @@ Nothing deletes old rooms or messages.
 
 ## Run it
 
-`npm run dev`, then open http://localhost:3000.
+`npm run dev`, then open http://localhost:3000. To test rooms, chat or feedback without touching the live database, use `npm run dev:emulator` and open http://localhost:3100.

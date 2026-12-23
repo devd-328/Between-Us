@@ -73,7 +73,13 @@ Publish `firestore.rules` to your Firebase project, then start the app:
 npm run dev
 ```
 
-Open http://localhost:3000. The cards ship with the app, so one-device games and Browse do not read from the database.
+To try rooms, chat and feedback without touching your Firebase project, use a local database instead (needs Java 21 or later), and open http://localhost:3100:
+
+```bash
+npm run dev:emulator
+```
+
+Otherwise open http://localhost:3000. The cards ship with the app, so one-device games and Browse do not read from the database.
 
 ## Tests
 
@@ -91,8 +97,9 @@ npx firebase-tools@15 emulators:exec --only firestore --project demo-between-us 
 
 | Path | What it holds |
 |---|---|
-| `src/app/page.tsx` | Screens and game logic |
-| `src/components/` | Card, game setup, chat and voice |
+| `src/app/` | Landing page, `/play` and `/feedback` |
+| `src/components/Game.tsx` | Game screens and logic |
+| `src/components/` | Card, game setup, chat, voice and feedback form |
 | `src/lib/deck.json` | Every card. Only add new ones at the end of a list, because rooms store positions |
 | `firestore.rules` | What the app may read and write |
 | `brain/` | Project notes, decisions and plan |

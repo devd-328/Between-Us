@@ -4,6 +4,10 @@ Newest first. Add the date, the decision and the reason.
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-23 | [CONFIRMED] Add a landing page with a Play button, and a feedback page with the owner's portfolio | The owner asked |
+| 2026-12-23 | [ASSUMED] Feedback is saved in Firestore, with email as the fallback | No new service, package or key |
+| 2026-12-23 | [ASSUMED] The feedback page uses the contact links already public on devdas.tech, without the phone number | Nothing new is made public |
+| 2026-12-23 | The game moved to `/play`, and old invite links redirect | The landing page needed `/` |
 | 2026-12-23 | [CONFIRMED] Dares are romantic at most, cards are in English, and the look stays night sky | The owner chose |
 | 2026-12-23 | Cards live in the app, not Firestore | About 63 visits a day could use up the free reads. The games on one device now need no database |
 | 2026-12-23 | No cron job | Neither Vercel nor Firestore was found to pause for inactivity. Vercel pauses for too much use, which a cron job adds to |

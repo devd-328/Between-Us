@@ -4,7 +4,9 @@ Statuses: **Works** (seen working in the browser on 2026-12-23), **Bug** (see [0
 
 | Feature | Status |
 |---|---|
-| Home screen with a half-hidden question | Works |
+| Landing page with a Play button and a card to flip | Works |
+| Feedback page: form, portfolio, contact links | Works on the emulator. On the live site the form needs the new `firestore.rules` published |
+| Game menu with a half-hidden question | Works |
 | Browse: random order, flip, next card, back | Works |
 | Browse: category filters | Not tested |
 | Save cards | Not tested. Kept through a refresh, until the tab closes |
@@ -15,7 +17,8 @@ Statuses: **Works** (seen working in the browser on 2026-12-23), **Bug** (see [0
 | End of game: each player's score, play again, keep playing, go home | Works, one device and online. Either player can end an online game |
 | Refresh and browser Back during a game | Works |
 | Online: card, turn and score sync | Works |
-| Chat, unread badge, chat button position | Works |
+| Chat, unread badge, message preview | Works with two browser tabs. Not tried on a real phone with its keyboard |
+| Chat: failed messages come back to the box, Back closes the chat on phones, card usable beside the chat on desktop | Works |
 | Voice call, mute, speaker | Not tested. The call should now survive closing the chat panel |
 | Screen sizes | Home and game checked from 320px to 1920px, and a phone on its side |
 | Browsers | Chrome, Firefox and Safari engines, on a PC. No real iPhone or Android phone yet |

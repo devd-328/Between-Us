@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:emulator": "npx firebase-tools@15 emulators:exec --only firestore --project demo-between-us \"next dev -p 3100\"",
     "build": "next build",
     "start": "next start",
     "lint": "eslint"

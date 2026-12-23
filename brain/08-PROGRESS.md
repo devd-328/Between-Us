@@ -4,6 +4,7 @@
 
 Newest first.
 
+- **2026-12-23:** Added the landing page and the feedback page, and moved the game to `/play`. Reworked the chat: it sits beside the card on desktop, shows the question on phones, previews new messages, shows times and "Sending…", returns failed messages, wraps long links, keeps your place while you read older messages, and no longer marks old messages unread after a refresh. Added `npm run dev:emulator`. Tested on the emulator with two tabs at phone and desktop size. The 9 rules tests and 6 card tests pass. Voice and real phones were not tested. Not merged or deployed, and the new rules are not published.
 - **2026-12-23:** Added an end-of-game summary, made online scores match on both devices, removed the unused files and rewrote the README. Remaining work is in the GitHub issues.
 - **2026-12-23:** Built Truth or Dare with 128 cards, grew the questions from 299 to 479 and completed the unfinished ones, redesigned the cards and screens, and reworked setup and the Back button. Fixed held-back updates in Safari's engine. Tested in three browser engines against a local emulator. Voice still not tested. Not deployed.
 - **2026-12-23:** Fixed the known bugs: repeats and blanks, intensity buttons, back arrow, chat button, online scores, online refresh, room error messages, same names in chat, flip back, and the "Copied!" message. Closing the chat panel no longer unmounts the voice call. Hid question numbers and made questions random on every visit. Updated Next.js to 16.5.3 and ran `npm audit fix` (38 findings down to 4). Tested in the browser with two tabs on a local emulator. Voice was not tested. Not committed or deployed.
@@ -22,4 +23,4 @@ Newest first.
 
 - Security fixes are pending. Details are kept out of this public repository.
 - Old rooms and messages are never deleted.
-- `page.tsx` holds most of the app in about 600 lines.
+- `Game.tsx` holds most of the app in about 600 lines.

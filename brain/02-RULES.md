@@ -5,7 +5,7 @@
 3. **Read the Next.js docs first.** This version has breaking changes. Read the matching guide in `node_modules/next/dist/docs/` before writing Next.js code.
 4. **Codex reviews all code.** Keep changes small and easy to review.
 5. **This repository is public.** Never write passwords, keys, `.env.local` values, or details of unfixed security problems in it. Tell the owner about those directly.
-6. **Local development uses the real Firestore database.** Creating a room, chatting, or joining voice writes to it. Ask before testing those.
+6. **Local development uses the real Firestore database.** Creating a room, chatting, or joining voice writes to it. Ask before testing those, or use `npm run dev:emulator`, which runs the app on port 3100 with a local database (needs Java 21+).
 7. **Never run `seed.js` without approval.** It adds all the questions again each time. The database rules now block it, since questions are read-only.
 8. **Database and rules changes are reviewed first.** Write the script or rules file, let the owner read it, and only then run or deploy it.
 9. **No new packages** unless the plan says so.

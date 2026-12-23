@@ -106,6 +106,21 @@ test("bad chat messages are rejected", async () => {
   await denied(deleteDoc(sent));
 });
 
+test("feedback can be sent, but not read or changed", async () => {
+  const feedback = collection(db, "feedback");
+  const good = { kind: "idea", message: "More cards", contact: "", timestamp: serverTimestamp() };
+  const sent = await addDoc(feedback, good);
+  await addDoc(feedback, { ...good, kind: "problem", message: "x".repeat(2000), contact: "x".repeat(200) });
+  await Promise.all([
+    { kind: "spam" }, { message: "" }, { message: "x".repeat(2001) }, { message: 5 }, { contact: "x".repeat(201) },
+    { contact: 5 }, { timestamp: new Date(0) }, { junk: 1 },
+  ].map((b) => denied(addDoc(feedback, { ...good, ...b }))));
+  await denied(getDoc(sent));
+  await denied(getDocs(feedback));
+  await denied(updateDoc(sent, { message: "edited" }));
+  await denied(deleteDoc(sent));
+});
+
 test("other collections are closed", async () => {
   await denied(getDocs(collection(db, "anything")));
   await denied(addDoc(collection(db, "anything"), { a: 1 }));

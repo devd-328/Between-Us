@@ -1,66 +1,101 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useEffectEvent } from "react";
 import { db } from "@/lib/firebase";
-import { collection, onSnapshot, query, orderBy } from "firebase/firestore";
+import { collection, onSnapshot, query, orderBy, type Timestamp } from "firebase/firestore";
 
 export interface ChatMessage {
   id: string;
   text: string;
   senderName: string;
-  timestamp: unknown;
+  timestamp: Timestamp;
+  pending: boolean; // not on the server yet
 }
 
-export function useChat(roomId: string | null, isOpen: boolean) {
+const seenKey = (roomId: string) => `bu_seen_${roomId}`;
+
+export function useChat(roomId: string | null, myName: string, isOpen: boolean) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [lastViewedCount, setLastViewedCount] = useState(0);
-  if (isOpen && lastViewedCount !== messages.length) setLastViewedCount(messages.length);
-  const unreadCount = isOpen ? 0 : messages.length - lastViewedCount;
+  const [preview, setPreview] = useState<ChatMessage | null>(null);
+  // How many of the other player's messages were on screen. Kept through a refresh.
+  const [seen, setSeen] = useState(0);
+  const received = messages.filter(m => m.senderName !== myName).length;
+  if (isOpen && seen !== received) setSeen(received);
+  const unreadCount = isOpen ? 0 : Math.max(0, received - seen);
+
+  useEffect(() => {
+    if (!isOpen || !roomId) return;
+    try { sessionStorage.setItem(seenKey(roomId), String(seen)); } catch { /* private window */ }
+  }, [isOpen, roomId, seen]);
+
+  const onReceive = useEffectEvent((message: ChatMessage) => {
+    if (message.senderName === myName) return;
+    if (!isOpen) setPreview(message);
+    if (!isOpen || document.hidden) playSound();
+  });
 
   useEffect(() => {
     if (!roomId) return;
+    let ready = false; // false until the messages from before this visit have loaded
 
     const q = query(collection(db, "rooms", roomId, "messages"), orderBy("timestamp", "asc"));
-    const unsub = onSnapshot(q, (snap) => {
-      const msgs: ChatMessage[] = [];
-      snap.forEach(d => {
-        msgs.push({ id: d.id, ...d.data() } as ChatMessage);
-      });
-      setMessages(msgs);
-    });
+    const unsub = onSnapshot(q, { includeMetadataChanges: true }, (snap) => {
+      const all = snap.docs.map(d => ({
+        ...d.data({ serverTimestamps: "estimate" }), id: d.id, pending: d.metadata.hasPendingWrites,
+      }) as ChatMessage);
+      setMessages(all);
+      if (ready) {
+        const added = snap.docChanges().filter(c => c.type === "added").at(-1);
+        const message = added && all.find(m => m.id === added.doc.id);
+        if (message) onReceive(message);
+      } else if (!snap.metadata.fromCache) {
+        ready = true;
+        try { setSeen(Number(sessionStorage.getItem(seenKey(roomId)))); } catch { /* private window */ }
+      }
+    }, console.error);
+
+    // Phones only allow sound after a tap
+    window.addEventListener("pointerdown", unlockSound, { once: true });
 
     return () => {
       unsub();
+      window.removeEventListener("pointerdown", unlockSound);
       setMessages([]);
-      setLastViewedCount(0);
+      setPreview(null);
+      setSeen(0);
     };
   }, [roomId]);
 
   useEffect(() => {
-    if (unreadCount > 0) playNotificationSound();
-  }, [unreadCount]);
+    if (!preview) return;
+    const timer = setTimeout(() => setPreview(null), 6000);
+    return () => clearTimeout(timer);
+  }, [preview]);
 
-  return { messages, unreadCount };
+  return { messages, unreadCount, preview: isOpen ? null : preview };
 }
 
-function playNotificationSound() {
-  if (typeof window === "undefined") return;
+// One for the whole visit: browsers limit how many can exist
+let audio: AudioContext | undefined;
+
+function unlockSound() {
   try {
-    const audioContext = new AudioContext();
-    const oscillator = audioContext.createOscillator();
-    const gainNode = audioContext.createGain();
+    audio ??= new AudioContext();
+    audio.resume().catch(() => {});
+  } catch { /* no sound on this browser */ }
+}
 
-    oscillator.type = "sine";
-    oscillator.frequency.setValueAtTime(880, audioContext.currentTime); // A5
-    oscillator.frequency.exponentialRampToValueAtTime(440, audioContext.currentTime + 0.1);
+function playSound() {
+  if (audio?.state !== "running") return;
+  const oscillator = audio.createOscillator();
+  const gain = audio.createGain();
+  const now = audio.currentTime;
 
-    gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
-    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.1);
+  oscillator.type = "sine";
+  oscillator.frequency.setValueAtTime(880, now); // A5
+  oscillator.frequency.exponentialRampToValueAtTime(440, now + 0.1);
+  gain.gain.setValueAtTime(0.1, now);
+  gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
 
-    oscillator.connect(gainNode);
-    gainNode.connect(audioContext.destination);
-
-    oscillator.start();
-    oscillator.stop(audioContext.currentTime + 0.1);
-  } catch (e) {
-    console.warn("Failed to play notification sound", e);
-  }
+  oscillator.connect(gain).connect(audio.destination);
+  oscillator.start();
+  oscillator.stop(now + 0.1);
 }

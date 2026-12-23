@@ -1,6 +1,6 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Send, MessageCircle } from "lucide-react";
+import { ArrowDown, X, Send } from "lucide-react";
 import { db } from "@/lib/firebase";
 import { collection, addDoc, serverTimestamp } from "firebase/firestore";
 import dynamic from "next/dynamic";
@@ -11,39 +11,104 @@ const VoiceControls = dynamic(() => import("./VoiceControls"), {
   loading: () => <div className="animate-pulse bg-white/10 h-8 w-24 rounded-full" />
 });
 
+const GROUP_GAP = 5 * 60 * 1000;
+const sameGroup = (a?: ChatMessage, b?: ChatMessage) =>
+  !!a && !!b && a.senderName === b.senderName && b.timestamp.toMillis() - a.timestamp.toMillis() < GROUP_GAP;
+const timeOf = (m: ChatMessage) => m.timestamp.toDate().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+
 interface ChatOverlayProps {
   roomId: string;
   currentPlayerName: string;
+  otherPlayerName: string;
   playerRole: "p1" | "p2";
   messages: ChatMessage[];
+  question?: string; // shown above the messages when the chat covers the card
   isOpen: boolean;
   onClose: () => void;
 }
 
-export default function ChatOverlay({ roomId, currentPlayerName, playerRole, messages, isOpen, onClose }: ChatOverlayProps) {
+export default function ChatOverlay({ roomId, currentPlayerName, otherPlayerName, playerRole, messages, question, isOpen, onClose }: ChatOverlayProps) {
   const [newMessage, setNewMessage] = useState("");
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const [failed, setFailed] = useState(false);
+  const [newBelow, setNewBelow] = useState(false);
+  const panelRef = useRef<HTMLElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const atBottom = useRef(true);
 
+  const scrollToEnd = () => { if (listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight; };
+
+  useLayoutEffect(() => {
+    if (!isOpen) return;
+    atBottom.current = true;
+    scrollToEnd();
+    // Not on phones, where it would open the keyboard over the messages
+    if (window.matchMedia("(hover: hover)").matches) inputRef.current?.focus({ preventScroll: true });
+  }, [isOpen]);
+
+  // Follow new messages, but never pull the player away from older ones they are reading
+  const last = messages.at(-1);
+  const lastId = last?.id;
+  const lastIsMine = last?.senderName === currentPlayerName;
+  useLayoutEffect(() => {
+    if (!lastId) return;
+    if (atBottom.current || lastIsMine) scrollToEnd();
+    else setNewBelow(true);
+  }, [lastId, lastIsMine]);
+
+  // The list gets shorter when the keyboard opens or the message box grows
   useEffect(() => {
-    if (isOpen) {
-      setTimeout(() => {
-        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-      }, 100);
-    }
-  }, [messages.length, isOpen]);
+    if (!listRef.current) return;
+    const observer = new ResizeObserver(() => { if (atBottom.current) scrollToEnd(); });
+    observer.observe(listRef.current);
+    return () => observer.disconnect();
+  }, []);
 
-  const sendMessage = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newMessage.trim() || !roomId) return;
+  // Phone keyboards cover the page instead of resizing it, so fit the panel into the part that is still visible
+  useEffect(() => {
+    const view = window.visualViewport;
+    const panel = panelRef.current;
+    if (!isOpen || !view || !panel) return;
+    const fit = () => {
+      if (view.scale > 1.01) return; // zoomed in by the player, not the keyboard
+      panel.style.top = `${view.offsetTop}px`;
+      panel.style.height = `${view.height}px`;
+    };
+    fit();
+    view.addEventListener("resize", fit);
+    view.addEventListener("scroll", fit);
+    return () => {
+      view.removeEventListener("resize", fit);
+      view.removeEventListener("scroll", fit);
+      panel.style.top = panel.style.height = "";
+    };
+  }, [isOpen]);
 
-    const msg = newMessage.trim();
+  // Grow with the message, up to the max height in the class
+  useLayoutEffect(() => {
+    const input = inputRef.current;
+    if (!input) return;
+    input.style.height = "auto";
+    input.style.height = `${input.scrollHeight + 2}px`; // 2 for the border
+  }, [newMessage]);
+
+  const sendMessage = async () => {
+    const text = newMessage.trim();
+    if (!text) return;
     setNewMessage("");
-
-    await addDoc(collection(db, "rooms", roomId, "messages"), {
-      text: msg,
-      senderName: currentPlayerName,
-      timestamp: serverTimestamp()
-    });
+    setFailed(false);
+    inputRef.current?.focus(); // keeps the phone keyboard open for the next message
+    try {
+      await addDoc(collection(db, "rooms", roomId, "messages"), {
+        text,
+        senderName: currentPlayerName,
+        timestamp: serverTimestamp()
+      });
+    } catch (e) {
+      console.error(e);
+      setFailed(true);
+      setNewMessage(now => now || text); // give the text back, unless they already started another
+    }
   };
 
   return (
@@ -55,71 +120,103 @@ export default function ChatOverlay({ roomId, currentPlayerName, playerRole, mes
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/40 backdrop-blur-sm z-[100]"
+            className="docked:hidden fixed inset-0 bg-black/40 backdrop-blur-sm z-[100]"
           />
         )}
       </AnimatePresence>
       {/* Stays mounted while closed: unmounting VoiceControls would hang up the call */}
-      <div
-        className={`fixed top-0 right-0 bottom-0 w-full max-w-sm bg-bg-base border-l border-card-border z-[101] flex flex-col shadow-2xl transition-[translate,visibility] duration-300 ${isOpen ? "translate-x-0 visible" : "translate-x-full invisible"}`}
+      <aside
+        ref={panelRef}
+        inert={!isOpen}
+        aria-label={`Chat with ${otherPlayerName}`}
+        onKeyDown={e => { if (e.key === "Escape") onClose(); }}
+        className={`fixed top-0 right-0 h-dvh w-full min-[480px]:max-w-sm bg-bg-base border-l border-card-border z-[101] flex flex-col transition-[translate] duration-300 motion-reduce:transition-none ${isOpen ? "translate-x-0 shadow-2xl" : "translate-x-full"}`}
       >
-        {/* Header */}
-        <div className="px-5 py-4 border-b border-card-border flex items-center justify-between bg-bg-panel">
-          <div className="flex items-center gap-2">
-            <MessageCircle size={20} className="text-accent" />
-            <h2 className="font-sans font-bold tracking-widest text-[0.85rem] uppercase text-text-main">Room Chat</h2>
-          </div>
-          <div className="flex items-center gap-3">
+        <div className="pl-5 pr-3 py-3 border-b border-card-border flex items-center justify-between gap-3 bg-bg-panel">
+          <h2 className="min-w-0 truncate font-semibold text-[1rem] text-text-main">{otherPlayerName}</h2>
+          <div className="flex items-center gap-2 shrink-0">
             <VoiceControls roomId={roomId} playerRole={playerRole} />
-            <button onClick={onClose} aria-label="Close chat" className="p-2 text-text-dim hover:text-text-main transition-colors rounded-full hover:bg-white/5">
+            <button onClick={onClose} aria-label="Close chat" className="p-3 text-text-muted hover:text-text-main transition-colors rounded-full hover:bg-white/5">
               <X size={20} />
             </button>
           </div>
         </div>
 
-        {/* Messages */}
-        <div className="flex-1 overflow-y-auto p-5 flex flex-col gap-4">
-          {messages.length === 0 && (
-            <div className="flex-1 flex items-center justify-center text-text-dim text-sm tracking-wide text-center">
-              No messages yet.<br/>Say hi!
-            </div>
-          )}
-          {messages.map(msg => {
-            const isMe = msg.senderName === currentPlayerName;
-            return (
-              <div key={msg.id} className={`flex flex-col ${isMe ? "items-end" : "items-start"}`}>
-                <span className="text-[0.65rem] text-text-dim mb-1 tracking-wider uppercase px-1">{msg.senderName}</span>
-                <div className={`px-4 py-2.5 rounded-2xl max-w-[85%] text-[0.95rem] ${isMe ? "bg-accent text-white rounded-tr-sm" : "bg-bg-panel border border-card-border text-text-main rounded-tl-sm"}`}>
-                  {msg.text}
+        {question && (
+          <p className="docked:hidden shrink-0 max-h-[30%] overflow-y-auto px-5 py-3 border-b border-card-border bg-bg-elevated font-serif text-[1.15rem] leading-snug text-text-main">{question}</p>
+        )}
+
+        <div className="relative flex-1 min-h-0">
+          <div
+            ref={listRef}
+            role="log"
+            aria-label="Messages"
+            tabIndex={0}
+            onScroll={e => {
+              const { scrollHeight, scrollTop, clientHeight } = e.currentTarget;
+              atBottom.current = scrollHeight - scrollTop - clientHeight < 60;
+              if (atBottom.current) setNewBelow(false);
+            }}
+            className="h-full overflow-y-auto overscroll-contain px-4 py-5 flex flex-col"
+          >
+            {messages.length === 0 && (
+              <p className="m-auto text-text-muted text-[0.95rem] text-center text-balance">No messages yet. Say hi to {otherPlayerName}.</p>
+            )}
+            {messages.map((msg, i) => {
+              const isMe = msg.senderName === currentPlayerName;
+              const starts = !sameGroup(messages[i - 1], msg);
+              const ends = !sameGroup(msg, messages[i + 1]);
+              return (
+                <div key={msg.id} className={`flex flex-col ${isMe ? "items-end" : "items-start"} ${starts ? "mt-4 first:mt-0" : "mt-1"}`}>
+                  <span className="sr-only">{isMe ? "You" : msg.senderName}:</span>
+                  <p className={`px-4 py-2.5 rounded-2xl max-w-[85%] text-[0.95rem] leading-snug whitespace-pre-wrap [overflow-wrap:anywhere] text-text-main border ${isMe ? "bg-accent/30 border-accent/40" : "bg-bg-elevated border-card-border"} ${ends ? isMe ? "rounded-br-sm" : "rounded-bl-sm" : ""} ${msg.pending ? "opacity-60" : ""}`}>
+                    {msg.text}
+                  </p>
+                  {(ends || msg.pending) && (
+                    <span className="text-[0.7rem] text-text-dim mt-1 px-1">{msg.pending ? "Sending…" : timeOf(msg)}</span>
+                  )}
                 </div>
-              </div>
-            );
-          })}
-          <div ref={messagesEndRef} />
+              );
+            })}
+          </div>
+          {newBelow && (
+            <button onClick={scrollToEnd} className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-2 rounded-full border border-accent/40 bg-bg-elevated px-4 py-2.5 text-[0.85rem] text-accent-alt shadow-lg">
+              <ArrowDown size={16} /> New message
+            </button>
+          )}
         </div>
 
-        {/* Input */}
-        <form onSubmit={sendMessage} className="p-4 border-t border-card-border bg-bg-panel">
-          <div className="relative flex items-center">
-            <input
-              type="text"
+        <form onSubmit={e => { e.preventDefault(); sendMessage(); }} className="p-3 border-t border-card-border bg-bg-panel">
+          {failed && <p role="alert" className="text-rose text-[0.85rem] px-2 pb-2">Message not sent. Check your connection and send it again.</p>}
+          <div className="flex items-end gap-2">
+            <textarea
+              ref={inputRef}
+              rows={1}
               value={newMessage}
               onChange={(e) => setNewMessage(e.target.value)}
+              onKeyDown={e => {
+                if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
+                e.preventDefault();
+                sendMessage();
+              }}
               maxLength={2000}
-              placeholder="Type a message..."
-              className="w-full bg-bg-base border border-card-border rounded-full py-3 pl-5 pr-12 text-text-main text-[0.95rem] outline-none focus:border-accent transition-colors placeholder:text-text-dim"
+              enterKeyHint="send"
+              aria-label={`Message ${otherPlayerName}`}
+              placeholder="Type a message"
+              className="flex-1 min-w-0 max-h-36 resize-none bg-bg-base border border-card-border rounded-3xl py-2.5 px-4 text-text-main text-[1rem] leading-normal outline-none focus:border-accent transition-colors placeholder:text-text-dim"
             />
             <button
               type="submit"
               aria-label="Send message"
               disabled={!newMessage.trim()}
-              className="absolute right-2 p-2 text-accent disabled:text-text-dim transition-colors hover:bg-white/5 rounded-full"
+              onMouseDown={e => e.preventDefault()} // or the phone keyboard closes on every message
+              className="brand-gradient shrink-0 w-12 h-12 flex items-center justify-center text-white rounded-full transition-opacity disabled:opacity-40"
             >
               <Send size={18} />
             </button>
           </div>
         </form>
-      </div>
+      </aside>
     </>
   );
 }
