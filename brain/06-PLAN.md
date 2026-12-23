@@ -22,7 +22,7 @@
 
 ## After that
 
-[ASSUMED] Ideas: both players write an answer in secret and reveal together, an end screen with the night's score, Roman Urdu cards.
+[ASSUMED] Ideas: both players write an answer in secret and reveal together, Roman Urdu cards.
 
 ## Questions for the owner
 

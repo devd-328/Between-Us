@@ -33,6 +33,8 @@ There is one route, `/`. The `mode` state switches between `splash`, `browse` an
 
 ## Firestore data
 
+**Special history entries:** `choose` (a player is picking truth or dare) and `end` (the summary is showing) take the place of a card id. They keep both devices on the same screen without new room fields. `scoreMove` in `questions.ts` turns each room change into a score.
+
 **Cards** are in `src/lib/deck.json`, not Firestore. Loading them from Firestore cost about 788 reads a visit, and the free plan allows 50,000 a day. The old `questions` collection is still there, unused.
 
 Mild shows levels 1 and 2, Spicy shows 3, Deep shows 4 and 5. Truths and dares have their own levels: 1 Playful, 2 Flirty, 3 Fearless. Rising moves from 1 to 2 after 6 choices and to 3 after 14. `together` dares need both players in one place, so online rooms never show them.
