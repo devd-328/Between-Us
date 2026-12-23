@@ -4,9 +4,10 @@ Newest first. Add the date, the decision and the reason.
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-23 | [CONFIRMED] Email every feedback message to the owner, with Nodemailer through Gmail | The owner asked. Same setup as devdas.tech |
 | 2026-12-23 | [CONFIRMED] Never show the number of cards anywhere | The owner will keep adding cards |
 | 2026-12-23 | [CONFIRMED] Add a landing page with a Play button, and a feedback page with the owner's portfolio | The owner asked |
-| 2026-12-23 | [ASSUMED] Feedback is saved in Firestore, with email as the fallback | No new service, package or key |
+| 2026-12-23 | [ASSUMED] Feedback is also saved in Firestore | A message is not lost when an email fails |
 | 2026-12-23 | [ASSUMED] The feedback page uses the contact links already public on devdas.tech, without the phone number | Nothing new is made public |
 | 2026-12-23 | The game moved to `/play`, and old invite links redirect | The landing page needed `/` |
 | 2026-12-23 | [CONFIRMED] Dares are romantic at most, cards are in English, and the look stays night sky | The owner chose |

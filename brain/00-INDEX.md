@@ -6,7 +6,7 @@ last_updated: 2026-12-23
 
 This folder is the single source of truth for the project. If something is not here or in the code, it is not a fact.
 
-**Right now:** A landing page, a feedback page and a reworked chat are on the branch `landing-feedback-chat`, not merged or deployed. Before merging, the owner publishes the new `firestore.rules`, or the feedback form can only offer email. The fix for silent voice calls is in pull request 17. Next: try chat and voice on two real phones, then anonymous sign-in (step 1 of [06-PLAN.md](06-PLAN.md)).
+**Right now:** A landing page, a feedback page and a reworked chat are on the branch `landing-feedback-chat`, not merged or deployed. Before merging, the owner publishes the new `firestore.rules` and adds the Gmail variables in Vercel, or feedback cannot be sent. The fix for silent voice calls is in pull request 17. Next: try chat and voice on two real phones, then anonymous sign-in (step 1 of [06-PLAN.md](06-PLAN.md)).
 
 ## Files in this folder
 

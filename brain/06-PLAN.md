@@ -21,6 +21,7 @@
 - [x] **9. Delete unused files** (2026-12-23)
 - [ ] **10. Landing page, feedback page and better chat.** Built 2026-12-23.
   - [ ] Owner reads and publishes the new `firestore.rules`
+  - [ ] Owner adds `GMAIL_USER` and `GMAIL_PASS` in Vercel
   - [ ] Merge, then send one message from the live feedback page
   - [ ] Try the chat on a real iPhone and Android phone, with the keyboard open
 

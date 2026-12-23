@@ -65,6 +65,12 @@ NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID=
 NEXT_PUBLIC_AGORA_APP_ID=
 # Server only. Never add NEXT_PUBLIC_ to this one.
 AGORA_APP_CERTIFICATE=
+
+# Emails each feedback message. GMAIL_PASS is a Google app password, not the normal one.
+GMAIL_USER=
+GMAIL_PASS=
+# Optional, defaults to GMAIL_USER
+CONTACT_EMAIL=
 ```
 
 Publish `firestore.rules` to your Firebase project, then start the app:

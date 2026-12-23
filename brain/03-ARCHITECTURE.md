@@ -13,7 +13,8 @@ Installed versions: Next.js 16.5.3 (App Router, React Compiler on), React 19.2.4
 | `src/app/feedback/page.tsx` | Feedback form, portfolio and contact links |
 | `src/components/Game.tsx` | The whole game: all screens, state and game logic, in one client component |
 | `src/components/TryCard.tsx` | The card visitors can flip on the landing page |
-| `src/components/FeedbackForm.tsx` | Saves feedback to Firestore, and offers email if that fails |
+| `src/components/FeedbackForm.tsx` | Saves feedback to Firestore and emails it. Shows an error only when both fail |
+| `src/app/api/feedback/route.ts` | Emails feedback through Gmail. Takes 5 messages per visitor every 10 minutes, on each server instance |
 | `src/lib/contact.ts` | The owner's public contact links |
 | `src/app/layout.tsx` | Fonts and page metadata |
 | `src/app/globals.css` | Colour tokens and brand styles |
@@ -86,7 +87,7 @@ Nothing deletes old rooms or messages.
 
 ## Environment variables (names only)
 
-`NEXT_PUBLIC_AGORA_APP_ID`, `AGORA_APP_CERTIFICATE` (server only), and `NEXT_PUBLIC_FIREBASE_` + `API_KEY`, `AUTH_DOMAIN`, `PROJECT_ID`, `STORAGE_BUCKET`, `MESSAGING_SENDER_ID`, `APP_ID`, `MEASUREMENT_ID`.
+`NEXT_PUBLIC_AGORA_APP_ID`, `AGORA_APP_CERTIFICATE` (server only), `GMAIL_USER`, `GMAIL_PASS` and `CONTACT_EMAIL` (feedback emails, server only, `CONTACT_EMAIL` is optional), and `NEXT_PUBLIC_FIREBASE_` + `API_KEY`, `AUTH_DOMAIN`, `PROJECT_ID`, `STORAGE_BUCKET`, `MESSAGING_SENDER_ID`, `APP_ID`, `MEASUREMENT_ID`.
 
 ## Run it
 

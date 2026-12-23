@@ -4,6 +4,7 @@
 
 Newest first.
 
+- **2026-12-23:** Feedback is now emailed to the owner as well as saved. Added `nodemailer`. Tested with a fake mail server, not with real Gmail.
 - **2026-12-23:** Removed the number of cards from the landing page, the README and these notes.
 - **2026-12-23:** Added the landing page and the feedback page, and moved the game to `/play`. Reworked the chat: it sits beside the card on desktop, shows the question on phones, previews new messages, shows times and "Sending…", returns failed messages, wraps long links, keeps your place while you read older messages, and no longer marks old messages unread after a refresh. Added `npm run dev:emulator`. Tested on the emulator with two tabs at phone and desktop size. The 9 rules tests and 6 card tests pass. Voice and real phones were not tested. Not merged or deployed, and the new rules are not published.
 - **2026-12-23:** Added an end-of-game summary, made online scores match on both devices, removed the unused files and rewrote the README. Remaining work is in the GitHub issues.

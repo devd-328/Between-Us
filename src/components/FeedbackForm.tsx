@@ -5,14 +5,16 @@ import Link from "next/link";
 import { Loader2 } from "lucide-react";
 import { addDoc, collection, serverTimestamp } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import { EMAIL } from "@/lib/contact";
+import { EMAIL, KINDS } from "@/lib/contact";
 
-// The values and limits match validFeedback in firestore.rules
-const KINDS = [
-  { v: "idea", l: "An idea" },
-  { v: "problem", l: "A problem" },
-  { v: "praise", l: "Something I liked" },
-] as const;
+// Firestore waits forever without a connection
+const inTime = (work: Promise<unknown>) =>
+  Promise.race([work, new Promise((_, reject) => setTimeout(() => reject(new Error("Timed out")), 10000))]);
+
+const email = async (feedback: object) => {
+  const res = await fetch("/api/feedback", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(feedback) });
+  if (!res.ok) throw new Error(`Feedback email: ${res.status}`);
+};
 
 const field = "mt-2 w-full bg-bg-panel border border-card-border rounded-xl px-4 py-3 text-[1rem] text-text-main outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-accent/20 placeholder:text-text-dim";
 
@@ -26,18 +28,16 @@ export default function FeedbackForm() {
     e.preventDefault();
     if (!message.trim() || status === "sending") return;
     setStatus("sending");
-    try {
-      await Promise.race([
-        addDoc(collection(db, "feedback"), { kind, message: message.trim(), contact: contact.trim(), timestamp: serverTimestamp() }),
-        // Firestore waits forever without a connection
-        new Promise((_, reject) => setTimeout(() => reject(new Error("Timed out")), 10000)),
-      ]);
-      setMessage("");
-      setStatus("sent");
-    } catch (err) {
-      console.error(err);
-      setStatus("failed");
-    }
+    const feedback = { kind, message: message.trim(), contact: contact.trim() };
+    // Saved and emailed. It only counts as failed when neither worked.
+    const results = await Promise.allSettled([
+      inTime(addDoc(collection(db, "feedback"), { ...feedback, timestamp: serverTimestamp() })),
+      inTime(email(feedback)),
+    ]);
+    for (const r of results) if (r.status === "rejected") console.error(r.reason);
+    if (results.every(r => r.status === "rejected")) return setStatus("failed");
+    setMessage("");
+    setStatus("sent");
   };
 
   if (status === "sent") return (

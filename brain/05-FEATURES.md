@@ -5,7 +5,7 @@ Statuses: **Works** (seen working in the browser on 2026-12-23), **Bug** (see [0
 | Feature | Status |
 |---|---|
 | Landing page with a Play button and a card to flip | Works |
-| Feedback page: form, portfolio, contact links | Works on the emulator. On the live site the form needs the new `firestore.rules` published |
+| Feedback page: form, portfolio, contact links | Works on the emulator with a fake mail server. The live site needs the Gmail variables in Vercel for emails, and the new `firestore.rules` published for saving |
 | Game menu with a half-hidden question | Works |
 | Browse: random order, flip, next card, back | Works |
 | Browse: category filters | Not tested |
