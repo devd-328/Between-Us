@@ -4,6 +4,7 @@
 
 Newest first.
 
+- **2026-12-25:** Removed the 30-day cleanup: its code, schedule, test and variables, and the promise on the end screen and in the privacy policy. It never ran on the live site. Not merged.
 - **2026-12-25:** The chat is now end-to-end encrypted, with the key only in the invite link. Joining needs the whole link. The privacy policy, terms and README say so. Tested with two players on a local database: long and Urdu messages, a refresh, a chat longer than one batch, saving, deleting, damaged links and messages from an outsider. The new policy text was not read by a lawyer. Not merged.
 - **2026-12-25:** Replaced all five browser pop-ups with one dialog in the site's style. The two voice errors no longer show developer text to players. Checked in Chromium at 320px, 375px and 1265px wide. Merged in pull request 23.
 - **2026-12-25:** Added "Delete now" to the end of an online game. It deletes every message for both players and leaves a note. This needs one new line in `firestore.rules`. New messages still count as unread after a delete. Tested with two players on a local database, also with the old rules, where it shows an error and deletes nothing. Merged in pull request 23.
@@ -37,5 +38,5 @@ Newest first.
 ### Housekeeping
 
 - Security fixes are pending. Details are kept out of this public repository.
-- Old rooms and messages are never deleted on the live site until step 13 of the plan is done.
+- Old rooms and messages are never deleted unless a player or the owner does it. Rooms from before encryption hold plain text chats.
 - `Game.tsx` holds most of the app in about 600 lines.

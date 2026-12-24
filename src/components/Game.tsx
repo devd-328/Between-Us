@@ -46,15 +46,15 @@ const corner = "absolute top-6 z-20 text-text-dim hover:text-text-main transitio
 const DOCKED = "(min-width: 1024px) and (min-height: 521px)";
 const isDocked = () => window.matchMedia(DOCKED).matches;
 
-export default function Game({ keepDays }: { keepDays: number }) {
+export default function Game() {
   return (
     <MotionConfig reducedMotion="user">
-      <Home keepDays={keepDays} />
+      <Home />
     </MotionConfig>
   );
 }
 
-function Home({ keepDays }: { keepDays: number }) {
+function Home() {
   const [mode, setMode] = useState<Mode>("splash");
   const [restored, setRestored] = useState(false);
 
@@ -537,7 +537,7 @@ function Home({ keepDays }: { keepDays: number }) {
               </div>
               {hasChat && (
                 <p className="text-[0.85rem] docked:leading-none text-text-muted">
-                  Chats are deleted after {keepDays} days.{" "}
+                  Chats are kept until deleted.{" "}
                   <button onClick={() => setAsking("delete")} className="-my-2 py-2 underline underline-offset-4 hover:text-text-main transition-colors">Delete now</button>
                 </p>
               )}

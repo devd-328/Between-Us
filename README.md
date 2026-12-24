@@ -71,13 +71,6 @@ GMAIL_USER=
 GMAIL_PASS=
 # Optional, defaults to GMAIL_USER
 CONTACT_EMAIL=
-
-# Deletes rooms unused for 30 days, once a day on Vercel. Set these in Vercel only, never on your computer.
-# A service account with only the "Cloud Datastore User" role: client_email and private_key from its key file
-FIREBASE_CLIENT_EMAIL=
-FIREBASE_PRIVATE_KEY=
-# Any long random string of letters and numbers
-CRON_SECRET=
 ```
 
 Publish `firestore.rules` to your Firebase project, then start the app:
@@ -100,10 +93,10 @@ Otherwise open http://localhost:3000. The cards ship with the app, so one-device
 node --test questions.test.mjs feedback-email.test.mjs chat-file.test.mjs chat-crypto.test.mjs
 ```
 
-The Firestore rules and the cleanup of old rooms have their own tests, which run in a local emulator and need Java 21 or later:
+The Firestore rules have their own tests, which run in a local emulator and need Java 21 or later:
 
 ```bash
-npx firebase-tools@15 emulators:exec --only firestore --project demo-between-us "node --test firestore.rules.test.mjs cleanup.test.mjs"
+npx firebase-tools@15 emulators:exec --only firestore --project demo-between-us "node --test firestore.rules.test.mjs"
 ```
 
 ## Where things are

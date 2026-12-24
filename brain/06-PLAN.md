@@ -32,14 +32,10 @@
   - [x] Browse: filters on the left, saved cards on the right
 - [ ] **12. Privacy policy and terms.** Built 2026-12-25.
   - [ ] Owner reads both pages and agrees with the promises and choices listed in [07-DECISIONS.md](07-DECISIONS.md)
-  - [x] Owner decides how long rooms and chats are kept: 30 days
+  - [x] Owner decides how long rooms and chats are kept: until someone deletes them
   - [ ] A lawyer reads both pages before the site earns money or is widely promoted
-- [ ] **13. Delete rooms after 30 days.** Built 2026-12-25. In this order:
-  - [ ] Owner reads `src/lib/cleanup.ts`
-  - [ ] Owner makes a service account with only the Cloud Datastore User role, and a key for it
-  - [ ] Owner adds `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY` and `CRON_SECRET` in Vercel, for Production only
-  - [ ] Merge and deploy, then call `/api/cleanup?dry` with the secret to see how many rooms would go
-  - [ ] Check the first run in Vercel, under Observability, Schedules
+- [x] **13. Delete rooms after 30 days.** Dropped by the owner 2026-12-25 and removed. It is in the history, in commit `5db30a7`.
+  - [ ] Owner deletes the rooms from before encryption in the Firebase console, once step 16 is live. Their chats are plain text
 - [ ] **14. Save chat button.** Built 2026-12-25.
   - [ ] Owner tries it on a real iPhone and Android phone
 - [ ] **15. Delete chat button.** Built 2026-12-25. In this order:

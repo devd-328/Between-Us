@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import LegalPage, { A } from "@/components/LegalPage";
-import { KEEP_DAYS } from "@/lib/cleanup";
 import { EMAIL } from "@/lib/contact";
 
 export const metadata: Metadata = {
@@ -45,7 +44,7 @@ const SECTIONS = [
           <li><strong>I cannot recover a chat.</strong> If both of you close the game and lose the link, nobody can open it again.</li>
         </ul>
         <p>The encryption runs in the code this website sends to your browser, so you are trusting me to keep that code honest. No system is perfect, so please do not put passwords, addresses or other private details in the chat.</p>
-        <p>Rooms opened before encryption was added, in December 2026, were saved as ordinary text. They are deleted on the same schedule as every other room.</p>
+        <p>Rooms opened before encryption was added, in December 2026, were saved as ordinary text, and stay readable to me until they are deleted.</p>
       </>
     ),
   },
@@ -93,7 +92,7 @@ const SECTIONS = [
   },
   {
     title: "How long it is kept",
-    body: <p>A room and its chat are <strong>deleted automatically about {KEEP_DAYS} days after the last move or message</strong>. They are not deleted when you leave. At the end of a game, either player can delete the chat for both of you straight away. To have the whole room deleted sooner, email me. Google may keep copies in its own backups for a while after that. Either player can save a copy of the chat at the end of a game, and deleting a room does not delete saved copies. Feedback is kept for as long as it is useful, or until you ask me to delete it.</p>,
+    body: <p>A room and its chat are <strong>kept until they are deleted</strong>. Nothing is deleted automatically, or when you leave. At the end of a game, either player can delete the chat for both of you. That removes the messages, but not the names and the game. To have the whole room deleted, email me. Google may keep copies in its own backups for a while after that. Either player can save a copy of the chat at the end of a game, and deleting a room does not delete saved copies. Feedback is kept for as long as it is useful, or until you ask me to delete it.</p>,
   },
   {
     title: "Your choices and rights",

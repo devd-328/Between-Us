@@ -18,7 +18,6 @@ Installed versions: Next.js 16.5.3 (App Router, React Compiler on), React 19.2.4
 | `src/components/FeedbackForm.tsx` | Saves feedback to Firestore and emails it. Shows an error only when both fail |
 | `src/app/api/feedback/route.ts` | Emails feedback through Gmail. Takes 5 messages per visitor every 10 minutes, on each server instance |
 | `src/lib/feedbackEmail.ts` | The design of that email, and the ready-written reply its button opens. Tested by `feedback-email.test.mjs` |
-| `src/app/api/cleanup/route.ts`, `src/lib/cleanup.ts` | Deletes rooms and their chat 30 days after the last move or message. Vercel calls it once a day (`schedules` in `vercel.json`). Tested by `cleanup.test.mjs` |
 | `src/lib/chatCrypto.ts` | Makes the secret in the invite link, works out the room code from it, and locks and unlocks chat messages. Tested by `chat-crypto.test.mjs` |
 | `src/lib/chatFile.ts` | Writes the chat as a text file, then opens the share menu on phones or downloads it. Tested by `chat-file.test.mjs` |
 | `src/lib/contact.ts` | The owner's public contact links |
@@ -78,7 +77,7 @@ Mild shows levels 1 and 2, Spicy shows 3, Deep shows 4 and 5. Truths and dares h
 
 **`feedback/{id}`**: `kind` (`idea`, `problem` or `praise`), `message`, `contact`, `timestamp`. Anyone can add one. Nobody can read them through the app: the owner reads them in the Firebase console.
 
-A daily job deletes a room and its messages when neither has changed for 30 days. It goes by the change time Firestore keeps for every document, so rooms need no date field. Feedback is never deleted automatically.
+Nothing is deleted automatically. Players can delete a chat, and the owner deletes rooms and feedback in the Firebase console.
 
 ## How online play works
 
@@ -102,7 +101,7 @@ Two libraries store things of their own that stay after the tab closes: Agora a 
 
 ## Environment variables (names only)
 
-`NEXT_PUBLIC_AGORA_APP_ID`, `AGORA_APP_CERTIFICATE` (server only), `GMAIL_USER`, `GMAIL_PASS` and `CONTACT_EMAIL` (feedback emails, server only, `CONTACT_EMAIL` is optional), `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY` and `CRON_SECRET` (cleanup of old rooms, set in Vercel only), and `NEXT_PUBLIC_FIREBASE_` + `API_KEY`, `AUTH_DOMAIN`, `PROJECT_ID`, `STORAGE_BUCKET`, `MESSAGING_SENDER_ID`, `APP_ID`, `MEASUREMENT_ID`.
+`NEXT_PUBLIC_AGORA_APP_ID`, `AGORA_APP_CERTIFICATE` (server only), `GMAIL_USER`, `GMAIL_PASS` and `CONTACT_EMAIL` (feedback emails, server only, `CONTACT_EMAIL` is optional), and `NEXT_PUBLIC_FIREBASE_` + `API_KEY`, `AUTH_DOMAIN`, `PROJECT_ID`, `STORAGE_BUCKET`, `MESSAGING_SENDER_ID`, `APP_ID`, `MEASUREMENT_ID`.
 
 ## Run it
 
