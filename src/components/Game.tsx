@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion, MotionConfig } from "framer-motion";
 import FlipCard, { heatOf } from "@/components/FlipCard";
-import GameSetup, { type GameType, type PlayMode } from "@/components/GameSetup";
+import GameSetup, { DECK_BESIDE, DeckCard, type GameType, type PlayMode } from "@/components/GameSetup";
 import ChatOverlay from "@/components/ChatOverlay";
 import { useChat } from "@/hooks/useChat";
 import { CARD_BY_ID, CHOOSE, END, QUESTIONS, cardId, cardPlayer, drawCard, questionPool, readScores, shuffle, truthOrDarePool, withResult, type Level, type Question } from "@/lib/questions";
@@ -430,16 +430,19 @@ function Home() {
 
   // ── WAITING FOR PLAYER 2 ────────────────────────────────────────
   if (!gameStarted && onlineRoomId && isHost) return (
-    <main className="flex flex-col items-center justify-center min-h-dvh px-5 py-20 relative z-10 w-full max-w-[calc(460rem/17)] mx-auto text-center">
+    <main className={`flex flex-col items-center justify-center min-h-dvh px-5 py-20 relative z-10 w-full max-w-[calc(460rem/17)] mx-auto text-center ${DECK_BESIDE}`}>
       <button onClick={resetGame} aria-label="Close this room" className={`${corner} left-2`}><ArrowLeft size={22} /></button>
-      <h1 className="font-serif text-[2.2rem] leading-tight font-light text-text-main mb-2">Your deck is ready</h1>
-      <p className="text-text-muted mb-8">Send the link. The game starts when your partner joins.</p>
-      <div className="w-full bg-bg-panel border border-card-border rounded-2xl p-7">
-        <p className="text-[0.85rem] text-text-muted mb-2">Room code</p>
-        <p className="font-mono text-[2.4rem] tracking-[0.18em] text-accent-alt mb-6">{onlineRoomId}</p>
-        <button onClick={invite} className={`${pill} ${main} w-full`}><Share2 size={16} /> {inviteText === "Invite" ? "Copy invite link" : inviteText}</button>
+      <DeckCard gameType={isTruthOrDare ? "truth-dare" : "questions"} level={level} />
+      <div className="w-full">
+        <h1 className="font-serif text-[2.2rem] leading-tight font-light text-text-main mb-2">Your deck is ready</h1>
+        <p className="text-text-muted mb-8 docked:mb-6">Send the link. The game starts when your partner joins.</p>
+        <div className="w-full bg-bg-panel border border-card-border rounded-2xl p-7">
+          <p className="text-[0.85rem] text-text-muted mb-2">Room code</p>
+          <p className="font-mono text-[2.4rem] tracking-[0.18em] text-accent-alt mb-6">{onlineRoomId}</p>
+          <button onClick={invite} className={`${pill} ${main} w-full`}><Share2 size={16} /> {inviteText === "Invite" ? "Copy invite link" : inviteText}</button>
+        </div>
+        <p className="mt-6 text-[0.85rem] text-text-dim animate-pulse">Waiting for your partner…</p>
       </div>
-      <p className="mt-6 text-[0.85rem] text-text-dim animate-pulse">Waiting for your partner…</p>
     </main>
   );
 

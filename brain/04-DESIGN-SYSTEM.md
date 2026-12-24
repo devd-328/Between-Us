@@ -48,6 +48,7 @@ From 1024px wide and 521px tall, the `docked` variant in `globals.css` replaces 
 - **Online game:** both players on the left, the card in the middle, the chat on the right. The chat starts open and can be closed.
 - **One device:** a player on each side of the card.
 - **Menu:** the three games are cards. The half-hidden question is only on phones.
+- **Setup and waiting for player 2:** a face-down card on the left takes its colour and one line from the chosen level. The form or the room code is on the right.
 - **Browse:** filters on the left, saved cards on the right.
 
 ## Motion

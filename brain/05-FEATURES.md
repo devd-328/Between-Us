@@ -19,6 +19,7 @@ Statuses: **Works** (seen working in the browser on 2026-12-23), **Bug** (see [0
 | Online: card, turn and score sync | Works |
 | Chat, unread badge, message preview | Works with two browser tabs. Not tried on a real phone with its keyboard |
 | Chat: failed messages come back to the box, Back closes the chat on phones, card usable beside the chat on desktop | Works |
+| Desktop setup and waiting screens | Work in Chromium, Firefox and Safari engines, from 1024x530 to 2560x1300 (2026-12-25) |
 | Desktop layouts: chat open beside the card, player panels, menu cards, Browse columns | Works at 1024, 1536 and 1920px wide in Chromium, with two players on the local database (2026-12-24) |
 | Voice call, mute, speaker | Was silent, fixed 2026-12-23 and not deployed. Needs a real call between two phones. The call should survive closing the chat panel |
 | Screen sizes | Home and game checked from 320px to 1920px, and a phone on its side |
