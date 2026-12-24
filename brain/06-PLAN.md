@@ -28,6 +28,7 @@
   - [x] Online game: players, card and an always-open chat with the call buttons, side by side
   - [x] One device: a player on each side of the card
   - [x] Menu: the three games as cards
+  - [x] Setup and waiting screens: a card on the left, the form or room code on the right (2026-12-25)
   - [x] Browse: filters on the left, saved cards on the right
 
 ## After that

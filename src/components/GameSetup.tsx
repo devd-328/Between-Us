@@ -10,13 +10,24 @@ const PLAY_MODES: { v: PlayMode; l: string }[] = [
   { v: "join", l: "Join room" },
 ];
 
-const LEVELS: Record<GameType, { v: Level; l: string }[]> = {
-  questions: [{ v: 1, l: "Mild" }, { v: 2, l: "Spicy" }, { v: 3, l: "Deep" }, { v: "random", l: "Random" }],
-  "truth-dare": [{ v: 1, l: "Playful" }, { v: 2, l: "Flirty" }, { v: 3, l: "Fearless" }, { v: "random", l: "Rising" }],
+// The mood is the line on the face-down card beside the form
+const LEVELS: Record<GameType, { v: Level; l: string; mood: string }[]> = {
+  questions: [
+    { v: 1, l: "Mild", mood: "Something light. Probably." },
+    { v: 2, l: "Spicy", mood: "It gets warmer from here." },
+    { v: 3, l: "Deep", mood: "This one goes deeper." },
+    { v: "random", l: "Random", mood: "Anything could come up." },
+  ],
+  "truth-dare": [
+    { v: 1, l: "Playful", mood: "Nothing you can’t laugh off." },
+    { v: 2, l: "Flirty", mood: "Someone is going to blush." },
+    { v: 3, l: "Fearless", mood: "No backing out now." },
+    { v: "random", l: "Rising", mood: "It gets braver every round." },
+  ],
 };
 
 const HINTS: Record<PlayMode, string> = {
-  local: "Pass the phone back and forth.",
+  local: "Share one screen and take turns.",
   create: "Each on your own phone. You will get a link to share.",
   join: "Your partner has the 5-letter room code.",
 };
@@ -35,6 +46,23 @@ function Field({ dot, label, ...input }: { dot: string; label: string } & React.
         className="w-full bg-bg-panel border border-card-border rounded-xl py-3.5 pr-4 pl-9 text-text-main text-[1rem] outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-accent/20 placeholder:text-text-dim"
       />
     </label>
+  );
+}
+
+// Wide screens show the deck on the left and the form or the room code on the right
+export const DECK_BESIDE = "docked:max-w-[calc(1040rem/17)] docked:py-10 docked:grid docked:grid-cols-[minmax(0,var(--card-w))_minmax(0,1fr)] docked:items-center docked:gap-x-16 docked:text-left";
+
+export function DeckCard({ gameType, level }: { gameType: GameType; level?: Level }) {
+  const heat = level === undefined || level === "random" ? 2 : level * 2 - 1;
+  return (
+    <div aria-hidden className="card-scene hidden docked:block" style={{ "--heat": `var(--heat-${heat})` } as React.CSSProperties}>
+      <div className="card-under rotate-[2.5deg] translate-x-1 translate-y-2" />
+      <div className="card-under rotate-[-2deg] -translate-x-1 translate-y-1" />
+      <div className="card-face card-pattern items-center justify-center gap-6 text-center">
+        <span className="font-serif text-[1.9rem] font-light tracking-[0.15em] uppercase heat-text">Between Us</span>
+        <span className="font-serif italic text-[1.2rem] text-text-muted">{LEVELS[gameType].find(l => l.v === level)?.mood ?? "Your partner has the deck."}</span>
+      </div>
+    </div>
   );
 }
 
@@ -63,12 +91,13 @@ export default function GameSetup(p: GameSetupProps) {
   const title = p.playMode === "join" ? "Join your partner" : p.gameType === "questions" ? "Question cards" : "Truth or dare";
 
   return (
-    <main className="flex items-center justify-center min-h-dvh px-5 py-20 relative z-10 w-full max-w-[calc(460rem/17)] mx-auto">
+    <main className={`flex items-center justify-center min-h-dvh px-5 py-20 relative z-10 w-full max-w-[calc(460rem/17)] mx-auto ${DECK_BESIDE}`}>
       <button onClick={p.onBack} aria-label="Back to home" className="absolute top-6 left-3 text-text-dim hover:text-text-main transition-colors p-3 rounded-full">
         <ArrowLeft size={22} />
       </button>
-      <form className="w-full text-center" onSubmit={e => { e.preventDefault(); if (ready && !p.busy) p.onStart(); }}>
-        <h1 className="font-serif text-[2.4rem] leading-tight font-light text-text-main mb-8">{title}</h1>
+      <DeckCard gameType={p.gameType} level={p.playMode === "join" ? undefined : p.level} />
+      <form className="w-full text-center docked:text-left" onSubmit={e => { e.preventDefault(); if (ready && !p.busy) p.onStart(); }}>
+        <h1 className="font-serif text-[2.4rem] leading-tight font-light text-text-main mb-8 docked:mb-6">{title}</h1>
 
         <div className="grid grid-cols-3 bg-bg-panel border border-card-border rounded-full p-1 mb-3">
           {PLAY_MODES.map(({ v, l }) => (
@@ -76,9 +105,9 @@ export default function GameSetup(p: GameSetupProps) {
               className={`py-2.5 rounded-full text-[0.8rem] transition-colors border ${p.playMode === v ? "bg-accent/15 text-accent-alt border-accent/40" : "text-text-muted border-transparent hover:text-text-main"}`}>{l}</button>
           ))}
         </div>
-        <p className="text-[0.85rem] text-text-dim mb-8">{HINTS[p.playMode]}</p>
+        <p className="text-[0.85rem] text-text-dim mb-8 docked:mb-5">{HINTS[p.playMode]}</p>
 
-        <div className="flex flex-col gap-3 mb-8">
+        <div className="flex flex-col gap-3 mb-8 docked:mb-5 docked:grid docked:grid-flow-col docked:auto-cols-fr">
           {p.playMode === "local" ? (
             <>
               <Field dot="bg-p1" label="Player 1" value={p.p1} onChange={e => p.onP1(e.target.value)} />
@@ -94,7 +123,7 @@ export default function GameSetup(p: GameSetupProps) {
         </div>
 
         {p.playMode !== "join" && (
-          <div className="grid grid-cols-4 gap-2 mb-8" role="group" aria-label="Intensity">
+          <div className="grid grid-cols-4 gap-2 mb-8 docked:mb-6" role="group" aria-label="Intensity">
             {LEVELS[p.gameType].map(({ v, l }) => (
               <button key={v} type="button" aria-pressed={p.level === v} onClick={() => p.onLevel(v)}
                 className={`flex flex-col items-center gap-2 py-3.5 rounded-xl border transition-colors ${p.level === v ? "border-rose bg-rose/10 text-rose" : "border-card-border bg-bg-panel text-text-muted hover:border-text-dim"}`}>
