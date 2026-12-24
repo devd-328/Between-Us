@@ -4,7 +4,7 @@ const link = "py-2 text-text-main underline underline-offset-4 decoration-card-b
 
 export default function SiteFooter() {
   return (
-    <footer className="relative z-10 w-full max-w-[1080px] mx-auto px-6 py-8 border-t border-card-border flex flex-wrap items-center justify-between gap-x-8 gap-y-2 text-[0.9rem] text-text-muted">
+    <footer className="relative z-10 w-full max-w-(--page-max) mx-auto px-(--page-x) py-8 border-t border-card-border flex flex-wrap items-center justify-between gap-x-8 gap-y-2 text-[0.9rem] text-text-muted">
       <p>Made by <a href="https://devdas.tech" className={link}>Dev Das</a></p>
       <nav aria-label="Footer" className="flex gap-6">
         <Link href="/play" className={link}>Play</Link>

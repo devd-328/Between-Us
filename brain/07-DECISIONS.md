@@ -4,6 +4,8 @@ Newest first. Add the date, the decision and the reason.
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-25 | [CONFIRMED] Play is always on the first screen, and wide pages fill the width | The owner asked |
+| 2026-12-24 | [CONFIRMED] Desktop gets its own layouts, with the chat open from the start. Phones stay as they are | The owner found the sides empty and did not want to keep opening the chat |
 | 2026-12-23 | The reply is a button that opens a ready-written email. Visitors get no automatic email | Anyone could type a stranger's address into the form and have the site email them |
 | 2026-12-23 | [CONFIRMED] Email every feedback message to the owner, with Nodemailer through Gmail | The owner asked. Same setup as devdas.tech |
 | 2026-12-23 | [CONFIRMED] Never show the number of cards anywhere | The owner will keep adding cards |

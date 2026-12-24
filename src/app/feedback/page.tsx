@@ -13,12 +13,12 @@ export const metadata: Metadata = {
 export default function FeedbackPage() {
   return (
     <>
-      <header className="relative z-10 w-full max-w-[1080px] mx-auto px-6 pt-6 flex items-center justify-between gap-4">
+      <header className="relative z-10 w-full max-w-(--page-max) mx-auto px-(--page-x) pt-6 flex items-center justify-between gap-4">
         <Link href="/" className="whitespace-nowrap py-2 text-[1.1rem] font-extrabold tracking-[0.1em] uppercase brand-gradient-text">Between Us</Link>
         <Link href="/play" className="py-3 text-[0.9rem] text-text-muted hover:text-text-main transition-colors">Play</Link>
       </header>
 
-      <main className="relative z-10 flex-1 w-full max-w-[1080px] mx-auto px-6 py-12 grid items-start gap-x-16 gap-y-16 md:grid-cols-[1.2fr_1fr]">
+      <main className="relative z-10 flex-1 w-full max-w-(--page-max) mx-auto px-(--page-x) py-12 grid items-start gap-x-16 gap-y-16 md:grid-cols-[1.2fr_1fr]">
         <section>
           <h1 className="font-serif font-light text-[clamp(2.5rem,7vw,4rem)] leading-[1.05] text-text-main text-balance">What should change?</h1>
           <p className="mt-4 mb-9 max-w-[48ch] text-text-muted leading-relaxed">Suggest a question, tell me what annoyed you, or say what you want next.</p>

@@ -63,7 +63,7 @@ export default function GameSetup(p: GameSetupProps) {
   const title = p.playMode === "join" ? "Join your partner" : p.gameType === "questions" ? "Question cards" : "Truth or dare";
 
   return (
-    <main className="flex items-center justify-center min-h-dvh px-5 py-20 relative z-10 w-full max-w-[460px] mx-auto">
+    <main className="flex items-center justify-center min-h-dvh px-5 py-20 relative z-10 w-full max-w-[calc(460rem/17)] mx-auto">
       <button onClick={p.onBack} aria-label="Back to home" className="absolute top-6 left-3 text-text-dim hover:text-text-main transition-colors p-3 rounded-full">
         <ArrowLeft size={22} />
       </button>

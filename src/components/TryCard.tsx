@@ -16,7 +16,7 @@ export default function TryCard() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="w-full max-w-[340px] flex flex-col items-center">
+      <div className="w-full max-w-[20rem] flex flex-col items-center">
         <FlipCard key={idx} question={card} isFlipped={flipped} onFlip={() => setFlipped(f => !f)} />
         <button onClick={() => { setIdx(i => i + 1); setFlipped(false); }}
           className="mt-7 px-4 py-2 text-[0.9rem] text-text-muted hover:text-text-main underline underline-offset-4 transition-colors">
