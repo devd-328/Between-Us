@@ -6,7 +6,7 @@ last_updated: 2026-12-25
 
 This folder is the single source of truth for the project. If something is not here or in the code, it is not a fact.
 
-**Right now:** The desktop layouts (step 11) and the wider landing page are merged (pull request 19). The desktop setup and waiting screens are built on the branch `setup-screens`, not merged. A landing page, a feedback page, a reworked chat and the fix for silent voice calls were merged and deployed on 2026-12-23 (pull request 18). Feedback needs the new `firestore.rules` published and the Gmail variables in Vercel; whether that was done is [TBD]. Next: try chat and voice on two real phones, then anonymous sign-in (step 1 of [06-PLAN.md](06-PLAN.md)).
+**Right now:** The desktop layouts (step 11) and the wider landing page are merged (pull request 19). The desktop setup and waiting screens are merged (pull request 20). The name fix and new back button are on the branch `names-and-back-button`, not merged. A landing page, a feedback page, a reworked chat and the fix for silent voice calls were merged and deployed on 2026-12-23 (pull request 18). Feedback needs the new `firestore.rules` published and the Gmail variables in Vercel; whether that was done is [TBD]. Next: try chat and voice on two real phones, then anonymous sign-in (step 1 of [06-PLAN.md](06-PLAN.md)).
 
 ## Files in this folder
 

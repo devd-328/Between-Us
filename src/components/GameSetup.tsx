@@ -1,4 +1,5 @@
-import { ArrowLeft, Flame, Layers, Loader2, TrendingUp } from "lucide-react";
+import BackButton from "@/components/BackButton";
+import { Flame, Layers, Loader2, TrendingUp } from "lucide-react";
 import type { Level } from "@/lib/questions";
 
 export type GameType = "questions" | "truth-dare";
@@ -92,9 +93,7 @@ export default function GameSetup(p: GameSetupProps) {
 
   return (
     <main className={`flex items-center justify-center min-h-dvh px-5 py-20 relative z-10 w-full max-w-[calc(460rem/17)] mx-auto ${DECK_BESIDE}`}>
-      <button onClick={p.onBack} aria-label="Back to home" className="absolute top-6 left-3 text-text-dim hover:text-text-main transition-colors p-3 rounded-full">
-        <ArrowLeft size={22} />
-      </button>
+      <BackButton label="Back" onClick={p.onBack} />
       <DeckCard gameType={p.gameType} level={p.playMode === "join" ? undefined : p.level} />
       <form className="w-full text-center docked:text-left" onSubmit={e => { e.preventDefault(); if (ready && !p.busy) p.onStart(); }}>
         <h1 className="font-serif text-[2.4rem] leading-tight font-light text-text-main mb-8 docked:mb-6">{title}</h1>

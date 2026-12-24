@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion, MotionConfig } from "framer-motion";
+import BackButton from "@/components/BackButton";
 import FlipCard, { heatOf } from "@/components/FlipCard";
 import GameSetup, { DECK_BESIDE, DeckCard, type GameType, type PlayMode } from "@/components/GameSetup";
 import ChatOverlay from "@/components/ChatOverlay";
@@ -93,12 +94,13 @@ function Home() {
     try {
       const s = JSON.parse(sessionStorage.getItem("bu_state2") ?? "{}");
       if (s.saved) setSaved(s.saved);
-      if (s.myName) setMyName(s.myName);
+      // Names belong to one game. A guest who reopens the invite needs the same name to rejoin.
+      const running = s.gameStarted || s.onlineRoomId;
+      if (s.myName && (running || room)) setMyName(s.myName);
       // An invite link always wins over the game this tab was in
       if (s.mode && !room) {
         setMode(s.mode);
-        setP1(s.p1);
-        setP2(s.p2);
+        if (running) { setP1(s.p1); setP2(s.p2); }
         setGameType(s.gameType);
         setGameStarted(s.gameStarted);
         setPlayer(s.player);
@@ -231,7 +233,10 @@ function Home() {
   const keepPlaying = () => play({ histPos: histPos - 1 });
   const playAgain = () => play({ history: [firstId()], histPos: 0, player: 1, flipped: false });
 
+  const clearNames = () => { setP1(""); setP2(""); setMyName(""); };
+
   const resetGame = () => {
+    clearNames();
     setGameStarted(false);
     setOnlineRoomId(null);
     setHistory([]);
@@ -250,7 +255,7 @@ function Home() {
       if (!window.confirm("You have another game open. Leave it and start a new one?")) return;
       resetGame();
     }
-    if (!running) setLevel("random");
+    if (!running) { setLevel("random"); clearNames(); }
     setGameType(type);
     setChatOpen(isDocked());
     goTo("game");
@@ -383,7 +388,7 @@ function Home() {
   if (mode === "browse") return (
     <main className="flex flex-col items-center min-h-dvh overflow-x-clip relative z-10 w-full max-w-[calc(460rem/17)] mx-auto px-5 pt-7 pb-16 docked:max-w-[calc(1120rem/17)] docked:pb-7 docked:grid docked:grid-cols-[minmax(0,1fr)_minmax(0,var(--card-w))_minmax(0,1fr)] docked:grid-rows-[auto_1fr] docked:gap-x-14 docked:items-center">
       {browseQ && <div className="heat-glow -z-10" style={{ "--heat": heatOf(browseQ) } as React.CSSProperties} />}
-      <button onClick={() => goTo("splash")} aria-label="Back to home" className={`${corner} left-2`}><ArrowLeft size={22} /></button>
+      <BackButton label="Back" onClick={() => goTo("splash")} />
       <h1 className="text-[1.4rem] font-extrabold tracking-[0.12em] uppercase brand-gradient-text h-11 flex items-center mb-5 docked:col-span-3 docked:justify-self-center">Between Us</h1>
 
       <div className="w-full flex gap-2 mb-7 overflow-x-auto pb-1 no-scrollbar docked:w-44 docked:flex-col docked:mb-0 docked:col-start-1 docked:row-start-2">
@@ -431,7 +436,7 @@ function Home() {
   // ── WAITING FOR PLAYER 2 ────────────────────────────────────────
   if (!gameStarted && onlineRoomId && isHost) return (
     <main className={`flex flex-col items-center justify-center min-h-dvh px-5 py-20 relative z-10 w-full max-w-[calc(460rem/17)] mx-auto text-center ${DECK_BESIDE}`}>
-      <button onClick={resetGame} aria-label="Close this room" className={`${corner} left-2`}><ArrowLeft size={22} /></button>
+      <BackButton label="Close room" onClick={resetGame} />
       <DeckCard gameType={isTruthOrDare ? "truth-dare" : "questions"} level={level} />
       <div className="w-full">
         <h1 className="font-serif text-[2.2rem] leading-tight font-light text-text-main mb-2">Your deck is ready</h1>
@@ -464,7 +469,7 @@ function Home() {
       <div className={`relative z-10 w-full docked:max-w-[calc(1400rem/17)] docked:mx-auto transition-[padding] duration-300 motion-reduce:transition-none ${onlineRoomId && chatOpen ? "docked:pr-[23.25rem]" : ""}`}>
       <main className="relative w-full overflow-x-clip max-w-[calc(460rem/17)] short:max-w-[820px] docked:max-w-none px-5 pt-7 pb-12 docked:pb-7 flex flex-col items-center min-h-dvh mx-auto">
         <div className="heat-glow -z-10" style={{ "--heat": gameQ ? heatOf(gameQ) : "var(--heat-2)" } as React.CSSProperties} />
-        {!ended && <button onClick={leaveGame} aria-label="Leave game" className={`${corner} left-2`}><ArrowLeft size={22} /></button>}
+        {!ended && <BackButton label="Leave game" onClick={leaveGame} />}
         {onlineRoomId && (
           <button ref={chatButton} onClick={chatOpen ? closeChat : openChat} aria-expanded={chatOpen} aria-label={unreadCount ? `Open chat, ${unreadCount} unread` : chatOpen ? "Close chat" : "Open chat"} className={`${corner} right-2`}>
             <MessageCircle size={22} />
