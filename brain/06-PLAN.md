@@ -35,17 +35,17 @@
   - [x] Owner decides how long rooms and chats are kept: until someone deletes them
   - [ ] A lawyer reads both pages before the site earns money or is widely promoted
 - [x] **13. Delete rooms after 30 days.** Dropped by the owner 2026-12-25 and removed. It is in the history, in commit `5db30a7`.
-  - [ ] Owner deletes the rooms from before encryption in the Firebase console, once step 16 is live. Their chats are plain text
+  - [ ] Owner deletes the rooms from before encryption in the Firebase console. Their chats are plain text
 - [ ] **14. Save chat button.** Built 2026-12-25.
   - [ ] Owner tries it on a real iPhone and Android phone
 - [ ] **15. Delete chat button.** Built 2026-12-25. In this order:
-  - [ ] Owner reads and publishes the new `firestore.rules`. Until then the button only shows an error
+  - [x] Owner publishes the new `firestore.rules`
   - [x] Merge (pull request 23)
   - [ ] When rooms get sign-in (step 1), let only the two players delete
 - [ ] **16. End-to-end encrypted chat.** Built 2026-12-25. In this order:
-  - [ ] Owner reads the new `firestore.rules`
-  - [ ] Merge and deploy
-  - [ ] Publish the rules straight after. Published earlier, they block the chat on the old version. Until they are published, messages over about 1,450 characters are not sent
+  - [x] Merge and deploy (pull request 24)
+  - [x] Owner publishes the new `firestore.rules`
+  - [x] Try it on the live site with two browser tabs
   - [ ] Owner tries an invite link on two real phones, sent through the apps players use
 
 ## After that
