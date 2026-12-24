@@ -4,11 +4,16 @@ Newest first. Add the date, the decision and the reason.
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-25 | [CONFIRMED] Rooms and chats are not deleted automatically. This replaces the 30 days below | The owner chose: the chat is encrypted and players can delete it. The cleanup was never set up in Vercel |
+| 2026-12-25 | [CONFIRMED] The chat is end-to-end encrypted, and the owner cannot read it | The owner asked |
+| 2026-12-25 | Rooms are joined with the whole invite link, not the 5-letter code | The code is too short to be a key and is in the database |
+| 2026-12-25 | The room code is worked out from the secret | A damaged link gives an error instead of a chat that looks empty, and rooms need no new field |
+| 2026-12-25 | Names and the game are not encrypted | More work, and the owner asked about the chat. The privacy policy says so |
 | 2026-12-25 | [CONFIRMED] No browser pop-ups anywhere, only the site's own dialog | The owner asked |
 | 2026-12-25 | [CONFIRMED] Either player can delete the chat for both, before rooms have sign-in. Anyone with the room code could do it too | The owner chose the button now over sign-in first. The privacy policy says so |
 | 2026-12-25 | Whoever deletes the chat leaves the message "Deleted the chat." | The other player knows it is not a fault, and rooms need no new field |
 | 2026-12-25 | [CONFIRMED] Players can save the chat as a text file, only on the end screen. The chat panel stays as it is | The owner chose. Chats are deleted after 30 days |
-| 2026-12-25 | [CONFIRMED] Delete online rooms and chats after 30 days | The owner chose |
+| 2026-12-25 | [CONFIRMED] Delete online rooms and chats after 30 days | The owner chose. Replaced the same day, see above |
 | 2026-12-25 | A daily Vercel schedule deletes them, not Firestore's expiry (TTL) | TTL needs a paid plan and a date on every room, so it would miss the old ones. This replaces "No cron job" from 2026-12-23, which was about keeping the site awake |
 | 2026-12-25 | The job calls Firestore's REST API, without `firebase-admin` | No new package for two kinds of request |
 | 2026-12-25 | [CONFIRMED] Add a privacy policy and terms of service | The owner asked |

@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import LegalPage, { A } from "@/components/LegalPage";
-import { KEEP_DAYS } from "@/lib/cleanup";
 import { EMAIL } from "@/lib/contact";
 
 export const metadata: Metadata = {
@@ -26,11 +25,26 @@ const SECTIONS = [
         <ul>
           <li>the names you both type, which do not have to be your real names</li>
           <li>the game: the level, the cards shown, whose turn it is, and which cards were done or passed</li>
-          <li>your chat messages, with the sender’s name and the time</li>
+          <li>your chat messages in encrypted form, with the sender’s name and the time</li>
           <li>whether each of you is in the voice call</li>
         </ul>
-        <p><strong>A room has no password.</strong> Anyone who has its code may be able to read what is in it, and read or delete the chat. Send the link only to the person you are playing with, and do not put passwords, addresses or other private details in the chat.</p>
-        <p>The chat is not end-to-end encrypted. I can open rooms in the database, and I only do that to fix a problem, answer a request or a report, or follow the law.</p>
+        <p>I can see everything in this list except what your messages say. I only open rooms in the database to fix a problem, answer a request or a report, or follow the law.</p>
+      </>
+    ),
+  },
+  {
+    title: "Who can read the chat",
+    body: (
+      <>
+        <p><strong>The chat is end-to-end encrypted.</strong> Your browser locks each message before it is sent, and the other player’s browser unlocks it. The key is in the invite link, after the # sign, and browsers do not send that part to the website. So I cannot read your messages in the database, and neither can Google, which runs it.</p>
+        <ul>
+          <li><strong>The invite link opens the chat.</strong> Anyone who has the whole link can read it, including the app you send the link with. Send it only to the person you are playing with.</li>
+          <li><strong>The 5-letter room code alone does not.</strong> But someone who has it may be able to see the names and the game, and to delete the chat.</li>
+          <li><strong>Some things are not hidden:</strong> your names, the game, who sent each message and when, and roughly how long it is.</li>
+          <li><strong>I cannot recover a chat.</strong> If both of you close the game and lose the link, nobody can open it again.</li>
+        </ul>
+        <p>The encryption runs in the code this website sends to your browser, so you are trusting me to keep that code honest. No system is perfect, so please do not put passwords, addresses or other private details in the chat.</p>
+        <p>Rooms opened before encryption was added, in December 2026, were saved as ordinary text, and stay readable to me until they are deleted.</p>
       </>
     ),
   },
@@ -38,7 +52,7 @@ const SECTIONS = [
     title: "Voice calls",
     body: (
       <>
-        <p>Your microphone is used only after you press the call button and your browser asks you. Your voice travels through a company called Agora to the other player. Between Us does not record calls.</p>
+        <p>Your microphone is used only after you press the call button and your browser asks you. Your voice travels through a company called Agora to the other player. Between Us does not record calls. The encryption of the chat does not cover calls.</p>
         <p>Agora also handles technical details that a call needs, such as your IP address, your browser and device, and the quality of the connection.</p>
       </>
     ),
@@ -78,14 +92,14 @@ const SECTIONS = [
   },
   {
     title: "How long it is kept",
-    body: <p>A room and its chat are <strong>deleted automatically about {KEEP_DAYS} days after the last move or message</strong>. They are not deleted when you leave. At the end of a game, either player can delete the chat for both of you straight away. To have the whole room deleted sooner, email me. Google may keep copies in its own backups for a while after that. Either player can save a copy of the chat at the end of a game, and deleting a room does not delete saved copies. Feedback is kept for as long as it is useful, or until you ask me to delete it.</p>,
+    body: <p>A room and its chat are <strong>kept until they are deleted</strong>. Nothing is deleted automatically, or when you leave. At the end of a game, either player can delete the chat for both of you. That removes the messages, but not the names and the game. To have the whole room deleted, email me. Google may keep copies in its own backups for a while after that. Either player can save a copy of the chat at the end of a game, and deleting a room does not delete saved copies. Feedback is kept for as long as it is useful, or until you ask me to delete it.</p>,
   },
   {
     title: "Your choices and rights",
     body: (
       <>
         <p>You can ask to see, correct or delete your data, or object to how it is used. Email <A href={`mailto:${EMAIL}?subject=${encodeURIComponent("Between Us: my data")}`}>{EMAIL}</A>, and I will answer within 30 days.</p>
-        <p>There are no accounts, so for a room I need its 5-letter code, which is also in the invite link, and the names you used. For feedback, tell me roughly when you sent it.</p>
+        <p>There are no accounts, so for a room I need the names you used and its 5-letter code, which comes after “room=” in the invite link. Please leave out the part after the # sign, because it opens your chat. I can delete a chat, but I cannot show you what it says or correct it. For feedback, tell me roughly when you sent it.</p>
         <p>Depending on where you live, you may also have the right to complain to your local data protection authority.</p>
       </>
     ),

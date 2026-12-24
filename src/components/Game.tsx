@@ -9,6 +9,7 @@ import FlipCard, { heatOf } from "@/components/FlipCard";
 import GameSetup, { DECK_BESIDE, DeckCard, type GameType, type PlayMode } from "@/components/GameSetup";
 import ChatOverlay from "@/components/ChatOverlay";
 import { DELETED, deleteChat, useChat } from "@/hooks/useChat";
+import { newSecret, roomCodeOf, secretIn } from "@/lib/chatCrypto";
 import { chatText, saveText } from "@/lib/chatFile";
 import { CARD_BY_ID, CHOOSE, END, QUESTIONS, cardId, cardPlayer, drawCard, questionPool, readScores, shuffle, truthOrDarePool, withResult, type Level, type Question } from "@/lib/questions";
 import { db } from "@/lib/firebase";
@@ -35,7 +36,6 @@ const TWISTS = [
 type Mode = "splash" | "browse" | "game";
 type Move = Partial<{ history: string[]; histPos: number; player: 1 | 2; flipped: boolean }>;
 
-const generateRoomId = () => Math.random().toString(36).substring(2, 7).padEnd(5, "0").toUpperCase();
 
 const pill = "text-[0.85rem] border rounded-full px-3 min-[360px]:px-4 py-3 whitespace-nowrap transition-colors flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed";
 const quiet = "border-card-border text-text-muted hover:text-text-main hover:border-text-dim";
@@ -46,15 +46,15 @@ const corner = "absolute top-6 z-20 text-text-dim hover:text-text-main transitio
 const DOCKED = "(min-width: 1024px) and (min-height: 521px)";
 const isDocked = () => window.matchMedia(DOCKED).matches;
 
-export default function Game({ keepDays }: { keepDays: number }) {
+export default function Game() {
   return (
     <MotionConfig reducedMotion="user">
-      <Home keepDays={keepDays} />
+      <Home />
     </MotionConfig>
   );
 }
 
-function Home({ keepDays }: { keepDays: number }) {
+function Home() {
   const [mode, setMode] = useState<Mode>("splash");
   const [restored, setRestored] = useState(false);
 
@@ -70,7 +70,7 @@ function Home({ keepDays }: { keepDays: number }) {
   const [playMode, setPlayMode] = useState<PlayMode>("local");
   const [level, setLevel] = useState<Level>("random");
   const [myName, setMyName] = useState("");
-  const [roomIdInput, setRoomIdInput] = useState("");
+  const [inviteLink, setInviteLink] = useState("");
   const [onlineLoading, setOnlineLoading] = useState(false);
   const [roomError, setRoomError] = useState<string | null>(null);
 
@@ -84,6 +84,7 @@ function Home({ keepDays }: { keepDays: number }) {
   const [player, setPlayer] = useState<1 | 2>(1);
   const [inviteText, setInviteText] = useState("Invite");
   const [onlineRoomId, setOnlineRoomId] = useState<string | null>(null);
+  const [secret, setSecret] = useState<string | null>(null); // always set together with the room
   const [isHost, setIsHost] = useState(true);
   const [chatOpen, setChatOpen] = useState(false);
   const [deleteFailed, setDeleteFailed] = useState(false);
@@ -103,7 +104,8 @@ function Home({ keepDays }: { keepDays: number }) {
       const running = s.gameStarted || s.onlineRoomId;
       if (s.myName && (running || room)) setMyName(s.myName);
       // An invite link always wins over the game this tab was in
-      if (s.mode && !room) {
+      // A room without a secret is from before the chat was encrypted
+      if (s.mode && !room && (!s.onlineRoomId || s.secret)) {
         setMode(s.mode);
         if (running) { setP1(s.p1); setP2(s.p2); }
         setGameType(s.gameType);
@@ -114,13 +116,14 @@ function Home({ keepDays }: { keepDays: number }) {
         setHistory(s.history);
         setHistPos(s.histPos);
         setOnlineRoomId(s.onlineRoomId);
+        setSecret(s.secret);
         setIsHost(s.isHost);
         setChatOpen(s.mode === "game" && isDocked());
       }
     } catch { /* ignore private/incognito */ }
     if (room) {
       setPlayMode("join");
-      setRoomIdInput(room.toUpperCase().slice(0, 5));
+      setInviteLink(window.location.href);
       setMode("game");
     }
     setRestored(true);
@@ -131,9 +134,9 @@ function Home({ keepDays }: { keepDays: number }) {
   useEffect(() => {
     if (!restored) return;
     try {
-      sessionStorage.setItem("bu_state2", JSON.stringify({ mode, saved, myName, p1, p2, gameType, gameStarted, player, playMode, level, history, histPos, onlineRoomId, isHost }));
+      sessionStorage.setItem("bu_state2", JSON.stringify({ mode, saved, myName, p1, p2, gameType, gameStarted, player, playMode, level, history, histPos, onlineRoomId, secret, isHost }));
     } catch {}
-  }, [restored, mode, saved, myName, p1, p2, gameType, gameStarted, player, playMode, level, history, histPos, onlineRoomId, isHost]);
+  }, [restored, mode, saved, myName, p1, p2, gameType, gameStarted, player, playMode, level, history, histPos, onlineRoomId, secret, isHost]);
 
   // ── The phone's Back button goes to the previous screen instead of leaving the site ──
   useEffect(() => {
@@ -191,7 +194,7 @@ function Home({ keepDays }: { keepDays: number }) {
   const p2Label = p2.trim() || "Player 2";
   const totalDone = done[0] + done[1];
   const passedWord = isTruthOrDare ? "passed" : "skipped";
-  const { messages, unreadCount, preview } = useChat(onlineRoomId, isHost ? p1Label : p2Label, chatOpen);
+  const { messages, unreadCount, preview } = useChat(onlineRoomId, secret, isHost ? p1Label : p2Label, chatOpen);
   const hasChat = !!onlineRoomId && messages.some(m => m.text !== DELETED);
   const chatButton = useRef<HTMLButtonElement>(null);
   const [active, other] = player === 1 ? [p1Label, p2Label] : [p2Label, p1Label];
@@ -245,6 +248,7 @@ function Home({ keepDays }: { keepDays: number }) {
     clearNames();
     setGameStarted(false);
     setOnlineRoomId(null);
+    setSecret(null);
     setHistory([]);
     setHistPos(-1);
     setFlipped(false);
@@ -255,10 +259,10 @@ function Home({ keepDays }: { keepDays: number }) {
   };
 
   const removeChat = async () => {
-    if (!onlineRoomId) return;
+    if (!onlineRoomId || !secret) return;
     setDeleteFailed(false);
     try {
-      await deleteChat(onlineRoomId, isHost ? p1Label : p2Label, messages);
+      await deleteChat(onlineRoomId, secret, isHost ? p1Label : p2Label);
     } catch (e) {
       console.error(e);
       setDeleteFailed(true); // the messages come back on their own
@@ -278,11 +282,9 @@ function Home({ keepDays }: { keepDays: number }) {
     openSetup(type);
   };
 
-  const invite = async () => {
+  const invite = async (link: string) => {
     try {
-      const url = new URL("/play", window.location.origin);
-      if (onlineRoomId) url.searchParams.set("room", onlineRoomId);
-      await navigator.clipboard.writeText(url.toString());
+      await navigator.clipboard.writeText(link);
       setInviteText("Link copied!");
     } catch {
       setInviteText("Copy failed");
@@ -290,19 +292,22 @@ function Home({ keepDays }: { keepDays: number }) {
     setTimeout(() => setInviteText("Invite"), 2000);
   };
 
-  const enterRoom = (roomId: string, host: boolean) => {
-    // The invite is used up: a refresh should return to this room, not to the join form
+  const enterRoom = (roomId: string, roomSecret: string, host: boolean) => {
+    // The invite is used up: a refresh should return to this room, not to the join form.
+    // This also takes the secret out of the address bar.
     window.history.replaceState({ mode: "game" }, "", window.location.pathname);
     setIsHost(host);
     setChatOpen(isDocked());
     setOnlineRoomId(roomId);
+    setSecret(roomSecret);
   };
 
   const handleCreateRoom = async () => {
     setOnlineLoading(true);
     setRoomError(null);
-    const roomId = generateRoomId();
     try {
+      const roomSecret = newSecret();
+      const roomId = await roomCodeOf(roomSecret);
       await setDoc(doc(db, "rooms", roomId), {
         p1: myName.trim(),
         p2: "",
@@ -312,7 +317,7 @@ function Home({ keepDays }: { keepDays: number }) {
         player: 1,
         intensityPref: level
       });
-      enterRoom(roomId, true);
+      enterRoom(roomId, roomSecret, true);
     } catch (e) {
       console.error(e);
       setRoomError("Could not create the room. Please try again.");
@@ -322,21 +327,24 @@ function Home({ keepDays }: { keepDays: number }) {
   };
 
   const handleJoinRoom = async () => {
+    const roomSecret = secretIn(inviteLink);
+    if (!roomSecret) return setRoomError("That link is not complete. Ask your partner to copy it again, and paste all of it.");
     setOnlineLoading(true);
     setRoomError(null);
     const name = myName.trim();
     try {
-      const roomRef = doc(db, "rooms", roomIdInput);
+      const roomId = await roomCodeOf(roomSecret);
+      const roomRef = doc(db, "rooms", roomId);
       const room = (await getDoc(roomRef)).data();
       if (!room) {
-        setRoomError("Room not found. Check the code.");
+        setRoomError("Room not found. Ask your partner for a new link.");
       } else if (room.p1 === name) {
         setRoomError("The host already uses that name. Please pick another."); // chat tells players apart by name
       } else if (room.p2 && room.p2 !== name) {
         setRoomError("This room is full. To rejoin, use the same name as before.");
       } else {
         await updateDoc(roomRef, { p2: name });
-        enterRoom(roomIdInput, false);
+        enterRoom(roomId, roomSecret, false);
       }
     } catch (e) {
       console.error(e);
@@ -455,6 +463,8 @@ function Home({ keepDays }: { keepDays: number }) {
   );
 
   // ── WAITING FOR PLAYER 2 ────────────────────────────────────────
+  // Only reached in the browser, once a room is open
+  const link = onlineRoomId ? `${window.location.origin}/play?room=${onlineRoomId}#${secret}` : "";
   if (!gameStarted && onlineRoomId && isHost) return (
     <main className={`flex flex-col items-center justify-center min-h-dvh px-5 py-20 relative z-10 w-full max-w-[calc(460rem/17)] mx-auto text-center ${DECK_BESIDE}`}>
       <BackButton label="Close room" onClick={resetGame} />
@@ -463,9 +473,9 @@ function Home({ keepDays }: { keepDays: number }) {
         <h1 className="font-serif text-[2.2rem] leading-tight font-light text-text-main mb-2">Your deck is ready</h1>
         <p className="text-text-muted mb-8 docked:mb-6">Send the link. The game starts when your partner joins.</p>
         <div className="w-full bg-bg-panel border border-card-border rounded-2xl p-7">
-          <p className="text-[0.85rem] text-text-muted mb-2">Room code</p>
-          <p className="font-mono text-[2.4rem] tracking-[0.18em] text-accent-alt mb-6">{onlineRoomId}</p>
-          <button onClick={invite} className={`${pill} ${main} w-full`}><Share2 size={16} /> {inviteText === "Invite" ? "Copy invite link" : inviteText}</button>
+          <p className="text-[0.85rem] text-text-muted mb-2">Invite link</p>
+          <p className="font-mono text-[0.95rem] leading-relaxed break-all select-all text-accent-alt mb-6">{link}</p>
+          <button onClick={() => invite(link)} className={`${pill} ${main} w-full`}><Share2 size={16} /> {inviteText === "Invite" ? "Copy invite link" : inviteText}</button>
         </div>
         <p className="mt-6 text-[0.85rem] text-text-dim animate-pulse">Waiting for your partner…</p>
       </div>
@@ -477,7 +487,7 @@ function Home({ keepDays }: { keepDays: number }) {
     <GameSetup
       gameType={gameType} playMode={playMode} onPlayMode={m => { setPlayMode(m); setRoomError(null); }}
       p1={p1} onP1={setP1} p2={p2} onP2={setP2} myName={myName} onMyName={setMyName}
-      roomCode={roomIdInput} onRoomCode={setRoomIdInput} level={level} onLevel={setLevel}
+      inviteLink={inviteLink} onInviteLink={setInviteLink} level={level} onLevel={setLevel}
       error={roomError} busy={onlineLoading} onBack={() => goTo("splash")}
       onStart={playMode === "local" ? startLocalGame : playMode === "create" ? handleCreateRoom : handleJoinRoom}
     />
@@ -527,7 +537,7 @@ function Home({ keepDays }: { keepDays: number }) {
               </div>
               {hasChat && (
                 <p className="text-[0.85rem] docked:leading-none text-text-muted">
-                  Chats are deleted after {keepDays} days.{" "}
+                  Chats are kept until deleted.{" "}
                   <button onClick={() => setAsking("delete")} className="-my-2 py-2 underline underline-offset-4 hover:text-text-main transition-colors">Delete now</button>
                 </p>
               )}
@@ -609,9 +619,10 @@ function Home({ keepDays }: { keepDays: number }) {
         )}
       </AnimatePresence>
 
-      {onlineRoomId && (
+      {onlineRoomId && secret && (
         <ChatOverlay
           roomId={onlineRoomId}
+          secret={secret}
           currentPlayerName={isHost ? p1Label : p2Label}
           otherPlayerName={isHost ? p2Label : p1Label}
           question={gameQ && flipped ? gameQ.text : undefined}

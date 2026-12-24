@@ -57,7 +57,9 @@ service cloud.firestore {
 
     function validMessage(d) {
       return d.keys().hasOnly(['text', 'senderName', 'timestamp'])
-        && d.text is string && d.text.size() > 0 && d.text.size() <= 2000
+        // Encrypted in the browser, never plain text. 2000 characters come out as at most 8040.
+        && d.text is string && d.text.size() >= 40 && d.text.size() <= 8040
+        && d.text.matches('^[A-Za-z0-9+/]+={0,2}$')
         && d.timestamp == request.time;
     }
 

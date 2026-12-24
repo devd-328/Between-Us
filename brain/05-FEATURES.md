@@ -7,9 +7,9 @@ Statuses: **Works** (seen working in the browser on 2026-12-23), **Bug** (see [0
 | Landing page with a Play button and a card to flip | Works |
 | Feedback page: form, portfolio, contact links | Works on the emulator with a fake mail server. The live site needs the Gmail variables in Vercel for emails, and the new `firestore.rules` published for saving |
 | Privacy policy and terms pages, linked from the footer, the game setup and the feedback form | Work on desktop and phone sizes (2026-12-25). Not read by the owner or a lawyer |
+| End-to-end encrypted chat | Works with two browser tabs on the emulator, also with a long chat. Not tried on a real phone |
 | Save chat, at the end of an online game | Works in Chromium at phone and laptop sizes. The share menu was only simulated, not tried on a real phone |
 | Delete chat for both players, at the end of an online game | Works on the emulator with two players and a chat longer than one batch. The live site needs the new `firestore.rules` published |
-| Old rooms deleted after 30 days | Works on the emulator. The live site needs three variables in Vercel, and it has never run there |
 | Game menu with a half-hidden question | Works |
 | Browse: random order, flip, next card, back | Works |
 | Browse: category filters | Not tested |

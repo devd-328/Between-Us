@@ -2,7 +2,8 @@ import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowDown, X, Send } from "lucide-react";
 import { db } from "@/lib/firebase";
-import { collection, addDoc, serverTimestamp } from "firebase/firestore";
+import { encrypt } from "@/lib/chatCrypto";
+import { collection, doc, serverTimestamp, setDoc } from "firebase/firestore";
 import dynamic from "next/dynamic";
 import { ChatMessage } from "@/hooks/useChat";
 
@@ -18,6 +19,7 @@ const timeOf = (m: ChatMessage) => m.timestamp.toDate().toLocaleTimeString([], {
 
 interface ChatOverlayProps {
   roomId: string;
+  secret: string;
   currentPlayerName: string;
   otherPlayerName: string;
   playerRole: "p1" | "p2";
@@ -27,7 +29,7 @@ interface ChatOverlayProps {
   onClose: () => void;
 }
 
-export default function ChatOverlay({ roomId, currentPlayerName, otherPlayerName, playerRole, messages, question, isOpen, onClose }: ChatOverlayProps) {
+export default function ChatOverlay({ roomId, secret, currentPlayerName, otherPlayerName, playerRole, messages, question, isOpen, onClose }: ChatOverlayProps) {
   const [newMessage, setNewMessage] = useState("");
   const [failed, setFailed] = useState(false);
   const [newBelow, setNewBelow] = useState(false);
@@ -104,8 +106,9 @@ export default function ChatOverlay({ roomId, currentPlayerName, otherPlayerName
     setFailed(false);
     inputRef.current?.focus(); // keeps the phone keyboard open for the next message
     try {
-      await addDoc(collection(db, "rooms", roomId, "messages"), {
-        text,
+      const message = doc(collection(db, "rooms", roomId, "messages"));
+      await setDoc(message, {
+        text: await encrypt(secret, message.id, currentPlayerName, text),
         senderName: currentPlayerName,
         timestamp: serverTimestamp()
       });
