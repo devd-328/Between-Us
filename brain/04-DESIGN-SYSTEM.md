@@ -37,6 +37,7 @@ Defined in `src/app/globals.css`. Use the names.
 - **Card:** 22px corners, on top of two tilted cards. Face down it shows a one-line teaser. The question side shows the category, question and one chilli per intensity level.
 - **Heat:** `--heat-1` (blue) to `--heat-5` (coral) in `globals.css`. The card's intensity sets the colour of its edge, label and the glow behind the page.
 - **Buttons and filters:** full pills. Outlined by default, gradient for the main action.
+- **Back button:** `BackButton.tsx` on every game screen. A round arrow on phones, an arrow with a label on wide screens.
 - **Icons:** Lucide.
 
 ## Wide screens

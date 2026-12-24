@@ -4,6 +4,7 @@ Newest first. Add the date, the decision and the reason.
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-25 | Names belong to one game. They stay through a refresh, "Play again" and mode changes, and clear on a new game. A guest who reopens an invite keeps their name | The owner saw old names on the setup screen, and rejoining needs the same name |
 | 2026-12-25 | [CONFIRMED] Play is always on the first screen, and wide pages fill the width | The owner asked |
 | 2026-12-24 | [CONFIRMED] Desktop gets its own layouts, with the chat open from the start. Phones stay as they are | The owner found the sides empty and did not want to keep opening the chat |
 | 2026-12-23 | The reply is a button that opens a ready-written email. Visitors get no automatic email | Anyone could type a stranger's address into the form and have the site email them |
