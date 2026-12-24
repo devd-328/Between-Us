@@ -42,6 +42,10 @@
   - [ ] Check the first run in Vercel, under Observability, Schedules
 - [ ] **14. Save chat button.** Built 2026-12-25.
   - [ ] Owner tries it on a real iPhone and Android phone
+- [ ] **15. Delete chat button.** Built 2026-12-25. In this order:
+  - [ ] Owner reads and publishes the new `firestore.rules`. Until then the button only shows an error
+  - [ ] Merge and deploy
+  - [ ] When rooms get sign-in (step 1), let only the two players delete
 
 ## After that
 

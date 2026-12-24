@@ -1,6 +1,7 @@
 "use client";
 
 import { Mic, MicOff, Volume2, VolumeX, Phone, PhoneOff, Loader2, Users } from "lucide-react";
+import Dialog from "@/components/Dialog";
 import { db } from "@/lib/firebase";
 import { doc, updateDoc, onSnapshot } from "firebase/firestore";
 import { useState, useEffect } from "react";
@@ -35,6 +36,7 @@ function VoiceChannel({ roomId, appId, playerRole }: { roomId: string, appId: st
   const [micOn, setMicOn] = useState(true);
   const [speakerOn, setSpeakerOn] = useState(true);
   const [otherInVoice, setOtherInVoice] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     if (!roomId) return;
@@ -105,6 +107,7 @@ function VoiceChannel({ roomId, appId, playerRole }: { roomId: string, appId: st
 
   return (
     <div className="flex items-center gap-3">
+      {failed && <Dialog title="The call did not start" text="Check your connection and try again. The chat still works." onClose={() => setFailed(false)} />}
       {/* Other user status */}
       {otherInVoice && !joined && (
         <div className="flex items-center gap-2 px-2 py-1 bg-green-500/10 border border-green-500/20 rounded-full animate-pulse">
@@ -120,7 +123,7 @@ function VoiceChannel({ roomId, appId, playerRole }: { roomId: string, appId: st
         onClick={async () => {
           if (!appId) {
             console.error("Agora: Missing App ID. Please set NEXT_PUBLIC_AGORA_APP_ID in your .env file.");
-            alert("Voice features require an Agora App ID. Please configure it in your environment variables.");
+            setFailed(true);
             return;
           }
 
@@ -137,7 +140,7 @@ function VoiceChannel({ roomId, appId, playerRole }: { roomId: string, appId: st
               }
             } catch (e) {
               console.error("Token fetch failed:", e);
-              alert("Security Check: Failed to generate a voice token. Make sure you added AGORA_APP_CERTIFICATE to your .env.local file.");
+              setFailed(true);
             } finally {
               setIsFetchingToken(false);
             }

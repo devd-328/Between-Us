@@ -4,10 +4,11 @@ import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion, MotionConfig } from "framer-motion";
 import BackButton from "@/components/BackButton";
+import Dialog from "@/components/Dialog";
 import FlipCard, { heatOf } from "@/components/FlipCard";
 import GameSetup, { DECK_BESIDE, DeckCard, type GameType, type PlayMode } from "@/components/GameSetup";
 import ChatOverlay from "@/components/ChatOverlay";
-import { useChat } from "@/hooks/useChat";
+import { DELETED, deleteChat, useChat } from "@/hooks/useChat";
 import { chatText, saveText } from "@/lib/chatFile";
 import { CARD_BY_ID, CHOOSE, END, QUESTIONS, cardId, cardPlayer, drawCard, questionPool, readScores, shuffle, truthOrDarePool, withResult, type Level, type Question } from "@/lib/questions";
 import { db } from "@/lib/firebase";
@@ -85,6 +86,9 @@ function Home({ keepDays }: { keepDays: number }) {
   const [onlineRoomId, setOnlineRoomId] = useState<string | null>(null);
   const [isHost, setIsHost] = useState(true);
   const [chatOpen, setChatOpen] = useState(false);
+  const [deleteFailed, setDeleteFailed] = useState(false);
+  // The question on screen. A game type means: leave the open game and start this one
+  const [asking, setAsking] = useState<"leave" | "delete" | GameType | null>(null);
 
 
   // ── Restore from sessionStorage on first client render ──
@@ -133,7 +137,7 @@ function Home({ keepDays }: { keepDays: number }) {
 
   // ── The phone's Back button goes to the previous screen instead of leaving the site ──
   useEffect(() => {
-    const onPop = (e: PopStateEvent) => { setMode(e.state?.mode ?? "splash"); setChatOpen(e.state?.mode === "game" && isDocked()); };
+    const onPop = (e: PopStateEvent) => { setMode(e.state?.mode ?? "splash"); setChatOpen(e.state?.mode === "game" && isDocked()); setAsking(null); };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, []);
@@ -188,7 +192,7 @@ function Home({ keepDays }: { keepDays: number }) {
   const totalDone = done[0] + done[1];
   const passedWord = isTruthOrDare ? "passed" : "skipped";
   const { messages, unreadCount, preview } = useChat(onlineRoomId, isHost ? p1Label : p2Label, chatOpen);
-  const canSaveChat = !!onlineRoomId && messages.length > 0;
+  const hasChat = !!onlineRoomId && messages.some(m => m.text !== DELETED);
   const chatButton = useRef<HTMLButtonElement>(null);
   const [active, other] = player === 1 ? [p1Label, p2Label] : [p2Label, p1Label];
 
@@ -247,20 +251,31 @@ function Home({ keepDays }: { keepDays: number }) {
     setPlayer(1);
     setChatOpen(false);
     setRoomError(null);
+    setDeleteFailed(false);
   };
 
-  const leaveGame = () => { if (window.confirm("Leave this game? The score will be lost.")) resetGame(); };
-
-  const openGame = (type: GameType) => {
-    const running = gameStarted || onlineRoomId;
-    if (running && isTruthOrDare !== (type === "truth-dare")) {
-      if (!window.confirm("You have another game open. Leave it and start a new one?")) return;
-      resetGame();
+  const removeChat = async () => {
+    if (!onlineRoomId) return;
+    setDeleteFailed(false);
+    try {
+      await deleteChat(onlineRoomId, isHost ? p1Label : p2Label, messages);
+    } catch (e) {
+      console.error(e);
+      setDeleteFailed(true); // the messages come back on their own
     }
-    if (!running) { setLevel("random"); clearNames(); }
+  };
+
+  const openSetup = (type: GameType) => {
     setGameType(type);
     setChatOpen(isDocked());
     goTo("game");
+  };
+
+  const openGame = (type: GameType) => {
+    const running = gameStarted || onlineRoomId;
+    if (running && isTruthOrDare !== (type === "truth-dare")) return setAsking(type);
+    if (!running) { setLevel("random"); clearNames(); }
+    openSetup(type);
   };
 
   const invite = async () => {
@@ -382,6 +397,10 @@ function Home({ keepDays }: { keepDays: number }) {
           })}
         </div>
         <Link href="/feedback" className="mt-8 docked:absolute docked:top-6 docked:right-[calc(var(--page-x)-1rem)] docked:mt-0 px-4 py-2 text-[0.85rem] text-text-muted hover:text-text-main underline underline-offset-4 transition-colors">Send feedback</Link>
+        {(asking === "questions" || asking === "truth-dare") && (
+          <Dialog title="Leave your other game?" text="You have another game open. Its score will be lost." yes="Start new game"
+            onYes={() => { resetGame(); openSetup(asking); }} onClose={() => setAsking(null)} />
+        )}
       </main>
     );
   }
@@ -471,7 +490,7 @@ function Home({ keepDays }: { keepDays: number }) {
       <div className={`relative z-10 w-full docked:max-w-[calc(1400rem/17)] docked:mx-auto transition-[padding] duration-300 motion-reduce:transition-none ${onlineRoomId && chatOpen ? "docked:pr-[23.25rem]" : ""}`}>
       <main className="relative w-full overflow-x-clip max-w-[calc(460rem/17)] short:max-w-[820px] docked:max-w-none px-5 pt-7 pb-12 docked:pb-7 flex flex-col items-center min-h-dvh mx-auto">
         <div className="heat-glow -z-10" style={{ "--heat": gameQ ? heatOf(gameQ) : "var(--heat-2)" } as React.CSSProperties} />
-        {!ended && <BackButton label="Leave game" onClick={leaveGame} />}
+        {!ended && <BackButton label="Leave game" onClick={() => setAsking("leave")} />}
         {onlineRoomId && (
           <button ref={chatButton} onClick={chatOpen ? closeChat : openChat} aria-expanded={chatOpen} aria-label={unreadCount ? `Open chat, ${unreadCount} unread` : chatOpen ? "Close chat" : "Open chat"} className={`${corner} right-2`}>
             <MessageCircle size={22} />
@@ -502,11 +521,17 @@ function Home({ keepDays }: { keepDays: number }) {
               <button onClick={keepPlaying} className={`${pill} ${quiet}`}>Keep playing this game</button>
               <div className="flex gap-3">
                 <button onClick={() => { resetGame(); goTo("splash"); }} className={`${pill} ${quiet} flex-1`}>Go home</button>
-                {canSaveChat && (
+                {hasChat && (
                   <button onClick={() => saveText(chatText([p1Label, p2Label], messages), `between-us-chat-${new Date().toLocaleDateString("en-CA")}.txt`)} className={`${pill} ${quiet} flex-1`}><Download size={16} /> Save chat</button>
                 )}
               </div>
-              {canSaveChat && <p className="text-[0.85rem] docked:leading-none text-text-muted">Chats are deleted after {keepDays} days.</p>}
+              {hasChat && (
+                <p className="text-[0.85rem] docked:leading-none text-text-muted">
+                  Chats are deleted after {keepDays} days.{" "}
+                  <button onClick={() => setAsking("delete")} className="-my-2 py-2 underline underline-offset-4 hover:text-text-main transition-colors">Delete now</button>
+                </p>
+              )}
+              {deleteFailed && <p role="alert" className="text-rose text-[0.85rem] docked:leading-none">The chat was not deleted. Please try again.</p>}
             </div>
           </motion.section>
         ) : <div className={`w-full flex flex-col items-center gap-6 short:flex-row short:justify-center short:gap-10 docked:my-auto docked:grid docked:justify-center docked:gap-y-4 docked:gap-x-[clamp(1.5rem,4vw,4.5rem)] docked:grid-rows-[auto_auto_minmax(3rem,auto)] ${onlineRoomId ? "docked:grid-cols-[minmax(0,13rem)_minmax(0,var(--card-w))]" : "docked:grid-cols-[minmax(0,15rem)_minmax(0,var(--card-w))_minmax(0,15rem)]"}`}>
@@ -596,6 +621,9 @@ function Home({ keepDays }: { keepDays: number }) {
           onClose={closeChat}
         />
       )}
+
+      {asking === "leave" && <Dialog title="Leave this game?" text="The score will be lost." yes="Leave game" onYes={resetGame} onClose={() => setAsking(null)} />}
+      {asking === "delete" && <Dialog title="Delete this chat?" text="It is deleted for both of you. This can’t be undone." yes="Delete chat" onYes={removeChat} onClose={() => setAsking(null)} />}
     </>
   );
 }

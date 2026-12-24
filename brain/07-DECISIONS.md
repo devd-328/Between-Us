@@ -4,6 +4,9 @@ Newest first. Add the date, the decision and the reason.
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-25 | [CONFIRMED] No browser pop-ups anywhere, only the site's own dialog | The owner asked |
+| 2026-12-25 | [CONFIRMED] Either player can delete the chat for both, before rooms have sign-in. Anyone with the room code could do it too | The owner chose the button now over sign-in first. The privacy policy says so |
+| 2026-12-25 | Whoever deletes the chat leaves the message "Deleted the chat." | The other player knows it is not a fault, and rooms need no new field |
 | 2026-12-25 | [CONFIRMED] Players can save the chat as a text file, only on the end screen. The chat panel stays as it is | The owner chose. Chats are deleted after 30 days |
 | 2026-12-25 | [CONFIRMED] Delete online rooms and chats after 30 days | The owner chose |
 | 2026-12-25 | A daily Vercel schedule deletes them, not Firestore's expiry (TTL) | TTL needs a paid plan and a date on every room, so it would miss the old ones. This replaces "No cron job" from 2026-12-23, which was about keeping the site awake |
