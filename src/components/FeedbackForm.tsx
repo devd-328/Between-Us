@@ -87,6 +87,7 @@ export default function FeedbackForm() {
         className="brand-gradient self-start inline-flex items-center gap-2 rounded-full px-8 py-3.5 font-medium text-white transition-opacity disabled:opacity-40 disabled:cursor-not-allowed">
         {status === "sending" && <Loader2 size={16} className="animate-spin" />} Send feedback
       </button>
+      <p className="-mt-2 text-[0.85rem] text-text-dim">The <Link href="/privacy" target="_blank" className="underline underline-offset-4 hover:text-text-main">privacy policy</Link> says how your message is used.</p>
     </form>
   );
 }

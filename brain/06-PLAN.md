@@ -30,6 +30,18 @@
   - [x] Menu: the three games as cards
   - [x] Setup and waiting screens: a card on the left, the form or room code on the right (2026-12-25)
   - [x] Browse: filters on the left, saved cards on the right
+- [ ] **12. Privacy policy and terms.** Built 2026-12-25.
+  - [ ] Owner reads both pages and agrees with the promises and choices listed in [07-DECISIONS.md](07-DECISIONS.md)
+  - [x] Owner decides how long rooms and chats are kept: 30 days
+  - [ ] A lawyer reads both pages before the site earns money or is widely promoted
+- [ ] **13. Delete rooms after 30 days.** Built 2026-12-25. In this order:
+  - [ ] Owner reads `src/lib/cleanup.ts`
+  - [ ] Owner makes a service account with only the Cloud Datastore User role, and a key for it
+  - [ ] Owner adds `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY` and `CRON_SECRET` in Vercel, for Production only
+  - [ ] Merge and deploy, then call `/api/cleanup?dry` with the secret to see how many rooms would go
+  - [ ] Check the first run in Vercel, under Observability, Schedules
+- [ ] **14. Save chat button.** Built 2026-12-25.
+  - [ ] Owner tries it on a real iPhone and Android phone
 
 ## After that
 

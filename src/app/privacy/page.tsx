@@ -1,0 +1,105 @@
+import type { Metadata } from "next";
+import LegalPage, { A } from "@/components/LegalPage";
+import { KEEP_DAYS } from "@/lib/cleanup";
+import { EMAIL } from "@/lib/contact";
+
+export const metadata: Metadata = {
+  title: "Privacy policy",
+  description: "What Between Us saves when you play, chat, call or send feedback, who handles it, and how to have it deleted.",
+};
+
+// Every statement here describes what the code does. If the app starts to save or send something new, change this page too.
+const SECTIONS = [
+  {
+    title: "Who is responsible",
+    body: <p>Between Us is made and run by one person, Dev Das, in Karachi, Pakistan. For anything about your data, write to <A href={`mailto:${EMAIL}`}>{EMAIL}</A>.</p>,
+  },
+  {
+    title: "Playing on one device",
+    body: <p>The names, scores and saved cards stay in your browser. They are not sent to me, and your browser clears them when you close the tab.</p>,
+  },
+  {
+    title: "Playing in an online room",
+    body: (
+      <>
+        <p>A room needs a database so that both of you see the same game. It saves:</p>
+        <ul>
+          <li>the names you both type, which do not have to be your real names</li>
+          <li>the game: the level, the cards shown, whose turn it is, and which cards were done or passed</li>
+          <li>your chat messages, with the sender’s name and the time</li>
+          <li>whether each of you is in the voice call</li>
+        </ul>
+        <p><strong>A room has no password.</strong> Anyone who has its code may be able to read what is in it, including the chat. Send the link only to the person you are playing with, and do not put passwords, addresses or other private details in the chat.</p>
+        <p>The chat is not end-to-end encrypted. I can open rooms in the database, and I only do that to fix a problem, answer a request or a report, or follow the law.</p>
+      </>
+    ),
+  },
+  {
+    title: "Voice calls",
+    body: (
+      <>
+        <p>Your microphone is used only after you press the call button and your browser asks you. Your voice travels through a company called Agora to the other player. Between Us does not record calls.</p>
+        <p>Agora also handles technical details that a call needs, such as your IP address, your browser and device, and the quality of the connection.</p>
+      </>
+    ),
+  },
+  {
+    title: "Feedback",
+    body: <p>Your message, and your email or social handle if you add one, are saved in the database and emailed to me through Gmail. I use them to improve the site and to reply to you. The site also keeps your IP address in memory for a short time, to stop one person sending too many messages.</p>,
+  },
+  {
+    title: "What is stored in your browser",
+    body: (
+      <>
+        <p>Between Us has no accounts, no ads and no visitor analytics, and it does not set cookies of its own. It uses your browser’s storage for:</p>
+        <ul>
+          <li><strong>Your current game</strong>, so a refresh does not lose it. This is cleared when you close the tab.</li>
+          <li><strong>Technical records from Google’s Firebase and from Agora</strong>, including a random ID that Agora uses for voice. They are saved when you open an online room, even if you do not join the call, and Firebase’s also when you send feedback. They stay until you clear this site’s data in your browser.</li>
+        </ul>
+      </>
+    ),
+  },
+  {
+    title: "Companies that handle data for the site",
+    body: (
+      <>
+        <ul>
+          <li><strong>Vercel</strong> runs the website and receives your IP address and browser details when you visit. <A href="https://vercel.com/legal/privacy-notice">Vercel’s privacy notice</A></li>
+          <li><strong>Google</strong> runs the database (Firebase) and the feedback email (Gmail). <A href="https://firebase.google.com/support/privacy">Firebase’s privacy page</A></li>
+          <li><strong>Agora</strong> carries voice calls. <A href="https://www.agora.io/en/privacy-policy/">Agora’s privacy policy</A></li>
+        </ul>
+        <p>Their servers may be in a different country from yours. I do not sell your data or share it for advertising. I would pass data on to someone else only if the law requires it, or to protect someone from harm.</p>
+      </>
+    ),
+  },
+  {
+    title: "Why this data is used",
+    body: <p>Room, chat and voice data is used to run the game you asked for. Feedback and technical data is used because I have a fair reason to improve the site and keep it safe. Your microphone is used only with your permission, which you can take back in your browser settings.</p>,
+  },
+  {
+    title: "How long it is kept",
+    body: <p>A room and its chat are <strong>deleted automatically about {KEEP_DAYS} days after the last move or message</strong>. They are not deleted when you leave, but you can ask me to delete them sooner. Google may keep copies in its own backups for a while after that. Either player can save a copy of the chat at the end of a game, and deleting a room does not delete saved copies. Feedback is kept for as long as it is useful, or until you ask me to delete it.</p>,
+  },
+  {
+    title: "Your choices and rights",
+    body: (
+      <>
+        <p>You can ask to see, correct or delete your data, or object to how it is used. Email <A href={`mailto:${EMAIL}?subject=${encodeURIComponent("Between Us: my data")}`}>{EMAIL}</A>, and I will answer within 30 days.</p>
+        <p>There are no accounts, so for a room I need its 5-letter code, which is also in the invite link, and the names you used. For feedback, tell me roughly when you sent it.</p>
+        <p>Depending on where you live, you may also have the right to complain to your local data protection authority.</p>
+      </>
+    ),
+  },
+  {
+    title: "Age",
+    body: <p>Between Us is for people aged 16 and over. If you think someone younger has used an online room or sent feedback, email me and I will delete it.</p>,
+  },
+  {
+    title: "Changes",
+    body: <p>If this policy changes, the new version and its date will be on this page. The <A href="/terms">terms of service</A> cover the rules for using the site.</p>,
+  },
+];
+
+export default function PrivacyPage() {
+  return <LegalPage title="Privacy policy" intro="You can play without an account. This page says what is saved when you do, who handles it, and how to have it deleted." sections={SECTIONS} />;
+}

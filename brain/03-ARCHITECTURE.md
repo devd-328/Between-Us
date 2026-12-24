@@ -11,11 +11,15 @@ Installed versions: Next.js 16.5.3 (App Router, React Compiler on), React 19.2.4
 | `src/app/page.tsx` | Landing page |
 | `src/app/play/page.tsx` | Shows the game |
 | `src/app/feedback/page.tsx` | Feedback form, portfolio and contact links |
+| `src/app/privacy/page.tsx`, `src/app/terms/page.tsx` | Privacy policy and terms of service. **Change the policy whenever the app starts to save or send something new** |
+| `src/components/LegalPage.tsx` | The layout of both, and their "last updated" date |
 | `src/components/Game.tsx` | The whole game: all screens, state and game logic, in one client component |
 | `src/components/TryCard.tsx` | The card visitors can flip on the landing page |
 | `src/components/FeedbackForm.tsx` | Saves feedback to Firestore and emails it. Shows an error only when both fail |
 | `src/app/api/feedback/route.ts` | Emails feedback through Gmail. Takes 5 messages per visitor every 10 minutes, on each server instance |
 | `src/lib/feedbackEmail.ts` | The design of that email, and the ready-written reply its button opens. Tested by `feedback-email.test.mjs` |
+| `src/app/api/cleanup/route.ts`, `src/lib/cleanup.ts` | Deletes rooms and their chat 30 days after the last move or message. Vercel calls it once a day (`schedules` in `vercel.json`). Tested by `cleanup.test.mjs` |
+| `src/lib/chatFile.ts` | Writes the chat as a text file, then opens the share menu on phones or downloads it. Tested by `chat-file.test.mjs` |
 | `src/lib/contact.ts` | The owner's public contact links |
 | `src/app/layout.tsx` | Fonts and page metadata |
 | `src/app/globals.css` | Colour tokens and brand styles |
@@ -35,7 +39,7 @@ Installed versions: Next.js 16.5.3 (App Router, React Compiler on), React 19.2.4
 
 ## Screens
 
-There are three routes: `/` (landing), `/play` (the game) and `/feedback`. In `/play`, the `mode` state switches between `splash`, `browse` and `game`. An invite link is `/play?room=CODE`, which opens the join form with the code filled in. Older links, `/?room=CODE`, are redirected in `next.config.ts`. The browser Back button moves between screens, and closes the chat first when it covers the card.
+The routes are `/` (landing), `/play` (the game), `/feedback`, `/privacy` and `/terms`. In `/play`, the `mode` state switches between `splash`, `browse` and `game`. An invite link is `/play?room=CODE`, which opens the join form with the code filled in. Older links, `/?room=CODE`, are redirected in `next.config.ts`. The browser Back button moves between screens, and closes the chat first when it covers the card.
 
 On screens at least 1024px wide the chat sits beside the card. Below that it covers the card and shows the question at the top.
 
@@ -72,7 +76,7 @@ Mild shows levels 1 and 2, Spicy shows 3, Deep shows 4 and 5. Truths and dares h
 
 **`feedback/{id}`**: `kind` (`idea`, `problem` or `praise`), `message`, `contact`, `timestamp`. Anyone can add one. Nobody can read them through the app: the owner reads them in the Firebase console.
 
-Nothing deletes old rooms or messages.
+A daily job deletes a room and its messages when neither has changed for 30 days. It goes by the change time Firestore keeps for every document, so rooms need no date field. Feedback is never deleted automatically.
 
 ## How online play works
 
@@ -86,9 +90,11 @@ Nothing deletes old rooms or messages.
 
 `sessionStorage` (one `bu_state2` key) keeps the mode, names, turn, history, scores, saved questions, room code and role through a refresh. `bu_seen_CODE` keeps how many chat messages were read. Both end when the tab closes. An invite link overrides it.
 
+Two libraries store things of their own that stay after the tab closes: Agora a random `websdk_ng_install_id` in `localStorage`, as soon as an online room opens, and Firebase a `firebase-heartbeat-database` in IndexedDB. The app sets no cookies.
+
 ## Environment variables (names only)
 
-`NEXT_PUBLIC_AGORA_APP_ID`, `AGORA_APP_CERTIFICATE` (server only), `GMAIL_USER`, `GMAIL_PASS` and `CONTACT_EMAIL` (feedback emails, server only, `CONTACT_EMAIL` is optional), and `NEXT_PUBLIC_FIREBASE_` + `API_KEY`, `AUTH_DOMAIN`, `PROJECT_ID`, `STORAGE_BUCKET`, `MESSAGING_SENDER_ID`, `APP_ID`, `MEASUREMENT_ID`.
+`NEXT_PUBLIC_AGORA_APP_ID`, `AGORA_APP_CERTIFICATE` (server only), `GMAIL_USER`, `GMAIL_PASS` and `CONTACT_EMAIL` (feedback emails, server only, `CONTACT_EMAIL` is optional), `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY` and `CRON_SECRET` (cleanup of old rooms, set in Vercel only), and `NEXT_PUBLIC_FIREBASE_` + `API_KEY`, `AUTH_DOMAIN`, `PROJECT_ID`, `STORAGE_BUCKET`, `MESSAGING_SENDER_ID`, `APP_ID`, `MEASUREMENT_ID`.
 
 ## Run it
 

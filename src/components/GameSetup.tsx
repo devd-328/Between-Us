@@ -1,3 +1,4 @@
+import Link from "next/link";
 import BackButton from "@/components/BackButton";
 import { Flame, Layers, Loader2, TrendingUp } from "lucide-react";
 import type { Level } from "@/lib/questions";
@@ -143,6 +144,12 @@ export default function GameSetup(p: GameSetupProps) {
           {p.busy && <Loader2 size={16} className="animate-spin" />}
           {p.playMode === "local" ? "Deal the cards" : p.playMode === "create" ? "Create room" : "Join room"}
         </button>
+        {/* New tabs, so the names already typed are not lost */}
+        <p className="mt-4 text-center text-[0.8rem] text-text-dim">
+          For ages 16 and over. By playing you agree to the{" "}
+          <Link href="/terms" target="_blank" className="underline underline-offset-4 hover:text-text-main">terms</Link> and{" "}
+          <Link href="/privacy" target="_blank" className="underline underline-offset-4 hover:text-text-main">privacy policy</Link>.
+        </p>
       </form>
     </main>
   );

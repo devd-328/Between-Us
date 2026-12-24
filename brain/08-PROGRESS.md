@@ -4,6 +4,10 @@
 
 Newest first.
 
+- **2026-12-25:** Added a Save chat button to the end of an online game, and a line about saved copies to the privacy policy. "Go home" now shares its row, so the screen still fits a small laptop. Tested in one browser on a local database. Not merged.
+- **2026-12-25:** Built the daily cleanup of rooms unused for 30 days, and updated the privacy policy to say so. Its 4 tests and the 9 rules tests pass on the emulator. Not run on the live database, not merged.
+- **2026-12-25:** Added the privacy policy and terms pages, and linked them from the footer, the game setup and the feedback form. The policy was written from the code, and what the browser stores was checked in a room with the database blocked. Not read by a lawyer. Not merged.
+- **2026-12-25:** `npm run dev:emulator` did not start: npm failed with "Lock compromised" while downloading `firebase-tools`. It also cannot run while another dev server for this project is open. For the tests alone, the downloaded emulator can be started directly: `java -jar ~/.cache/firebase/emulators/cloud-firestore-emulator-*.jar --port 8085 --rules firestore.rules`, with `FIRESTORE_EMULATOR_HOST=127.0.0.1:8085`.
 - **2026-12-25:** Fixed old names showing up in a new game, including a partner's name after an online game. Gave all game screens the same back button. Checked with the database blocked.
 - **2026-12-25:** Gave the setup and waiting screens a desktop layout, so the start button is no longer cut off on a laptop. The one-device hint now says "Share one screen and take turns." Phone and tablet layouts did not change. Checked with the database blocked, so no real room was created.
 - **2026-12-25:** Widened the landing page, feedback page, menu and footer, and resized the landing headline so Play is on the first screen. Checked from 320px to 3440px wide, and in Chromium, Firefox and Safari engines. The site now scales up on big monitors. Game phone screens measured the same as before. No real phones tested. Merged in pull request 19.
@@ -30,5 +34,5 @@ Newest first.
 ### Housekeeping
 
 - Security fixes are pending. Details are kept out of this public repository.
-- Old rooms and messages are never deleted.
+- Old rooms and messages are never deleted on the live site until step 13 of the plan is done.
 - `Game.tsx` holds most of the app in about 600 lines.
