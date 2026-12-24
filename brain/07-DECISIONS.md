@@ -4,6 +4,14 @@ Newest first. Add the date, the decision and the reason.
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-25 | [CONFIRMED] Players can save the chat as a text file, only on the end screen. The chat panel stays as it is | The owner chose. Chats are deleted after 30 days |
+| 2026-12-25 | [CONFIRMED] Delete online rooms and chats after 30 days | The owner chose |
+| 2026-12-25 | A daily Vercel schedule deletes them, not Firestore's expiry (TTL) | TTL needs a paid plan and a date on every room, so it would miss the old ones. This replaces "No cron job" from 2026-12-23, which was about keeping the site awake |
+| 2026-12-25 | The job calls Firestore's REST API, without `firebase-admin` | No new package for two kinds of request |
+| 2026-12-25 | [CONFIRMED] Add a privacy policy and terms of service | The owner asked |
+| 2026-12-25 | [ASSUMED] Players must be 16 or over, and the setup screen says so | Some cards are flirty, and there is chat and voice. Rules for children's data are strict |
+| 2026-12-25 | [ASSUMED] The law of Pakistan and the courts of Karachi apply | The owner lives there |
+| 2026-12-25 | [ASSUMED] The policy promises an answer to data requests within 30 days, and that the owner opens rooms only to fix problems, answer requests or reports, or follow the law | The owner must be able to keep these |
 | 2026-12-25 | Names belong to one game. They stay through a refresh, "Play again" and mode changes, and clear on a new game. A guest who reopens an invite keeps their name | The owner saw old names on the setup screen, and rejoining needs the same name |
 | 2026-12-25 | [CONFIRMED] Play is always on the first screen, and wide pages fill the width | The owner asked |
 | 2026-12-24 | [CONFIRMED] Desktop gets its own layouts, with the chat open from the start. Phones stay as they are | The owner found the sides empty and did not want to keep opening the chat |

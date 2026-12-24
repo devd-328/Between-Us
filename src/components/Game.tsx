@@ -8,10 +8,11 @@ import FlipCard, { heatOf } from "@/components/FlipCard";
 import GameSetup, { DECK_BESIDE, DeckCard, type GameType, type PlayMode } from "@/components/GameSetup";
 import ChatOverlay from "@/components/ChatOverlay";
 import { useChat } from "@/hooks/useChat";
+import { chatText, saveText } from "@/lib/chatFile";
 import { CARD_BY_ID, CHOOSE, END, QUESTIONS, cardId, cardPlayer, drawCard, questionPool, readScores, shuffle, truthOrDarePool, withResult, type Level, type Question } from "@/lib/questions";
 import { db } from "@/lib/firebase";
 import { doc, setDoc, updateDoc, onSnapshot, getDoc } from "firebase/firestore";
-import { ArrowLeft, Share2, Bookmark, BookmarkCheck, Layers, Users, Flame, SkipForward, MessageCircle, X } from "lucide-react";
+import { ArrowLeft, Download, Share2, Bookmark, BookmarkCheck, Layers, Users, Flame, SkipForward, MessageCircle, X } from "lucide-react";
 
 const FILTERS = ["ALL", "FUN", "WHAT IF", "DEEP", "US", "LATE NIGHT"];
 
@@ -44,15 +45,15 @@ const corner = "absolute top-6 z-20 text-text-dim hover:text-text-main transitio
 const DOCKED = "(min-width: 1024px) and (min-height: 521px)";
 const isDocked = () => window.matchMedia(DOCKED).matches;
 
-export default function Game() {
+export default function Game({ keepDays }: { keepDays: number }) {
   return (
     <MotionConfig reducedMotion="user">
-      <Home />
+      <Home keepDays={keepDays} />
     </MotionConfig>
   );
 }
 
-function Home() {
+function Home({ keepDays }: { keepDays: number }) {
   const [mode, setMode] = useState<Mode>("splash");
   const [restored, setRestored] = useState(false);
 
@@ -187,6 +188,7 @@ function Home() {
   const totalDone = done[0] + done[1];
   const passedWord = isTruthOrDare ? "passed" : "skipped";
   const { messages, unreadCount, preview } = useChat(onlineRoomId, isHost ? p1Label : p2Label, chatOpen);
+  const canSaveChat = !!onlineRoomId && messages.length > 0;
   const chatButton = useRef<HTMLButtonElement>(null);
   const [active, other] = player === 1 ? [p1Label, p2Label] : [p2Label, p1Label];
 
@@ -488,17 +490,23 @@ function Home() {
             </div>
             <dl className="grid grid-cols-2 gap-3 mb-8 docked:mb-5">
               {([p1Label, p2Label]).map((name, i) => (
-                <div key={i} className={`min-w-0 rounded-2xl border px-4 py-6 ${i === 0 ? "bg-p1/15 border-p1/50 text-p1" : "bg-p2/15 border-p2/50 text-p2"}`}>
+                <div key={i} className={`min-w-0 rounded-2xl border px-4 py-6 docked:py-3 ${i === 0 ? "bg-p1/15 border-p1/50 text-p1" : "bg-p2/15 border-p2/50 text-p2"}`}>
                   <dt className="truncate text-[0.95rem]">{name}</dt>
                   <dd className="text-[2.8rem] font-semibold leading-tight">{done[i]}</dd>
                   <dd className="text-[0.85rem] text-text-muted">{isTruthOrDare ? "done" : "answered"}, {passed[i]} {passedWord}</dd>
                 </div>
               ))}
             </dl>
-            <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-3 docked:gap-2.5">
               <button onClick={playAgain} className={`${pill} ${main}`}>Play again</button>
               <button onClick={keepPlaying} className={`${pill} ${quiet}`}>Keep playing this game</button>
-              <button onClick={() => { resetGame(); goTo("splash"); }} className={`${pill} ${quiet}`}>Go home</button>
+              <div className="flex gap-3">
+                <button onClick={() => { resetGame(); goTo("splash"); }} className={`${pill} ${quiet} flex-1`}>Go home</button>
+                {canSaveChat && (
+                  <button onClick={() => saveText(chatText([p1Label, p2Label], messages), `between-us-chat-${new Date().toLocaleDateString("en-CA")}.txt`)} className={`${pill} ${quiet} flex-1`}><Download size={16} /> Save chat</button>
+                )}
+              </div>
+              {canSaveChat && <p className="text-[0.85rem] docked:leading-none text-text-muted">Chats are deleted after {keepDays} days.</p>}
             </div>
           </motion.section>
         ) : <div className={`w-full flex flex-col items-center gap-6 short:flex-row short:justify-center short:gap-10 docked:my-auto docked:grid docked:justify-center docked:gap-y-4 docked:gap-x-[clamp(1.5rem,4vw,4.5rem)] docked:grid-rows-[auto_auto_minmax(3rem,auto)] ${onlineRoomId ? "docked:grid-cols-[minmax(0,13rem)_minmax(0,var(--card-w))]" : "docked:grid-cols-[minmax(0,15rem)_minmax(0,var(--card-w))_minmax(0,15rem)]"}`}>
