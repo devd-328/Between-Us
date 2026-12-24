@@ -34,7 +34,7 @@ Every visit deals the cards in a new order, and a game shows unseen cards first.
 ## Playing together
 
 - **On one device:** pass the phone back and forth.
-- **In an online room:** share a room code or invite link. Cards, turns and scores stay in sync, with chat and voice in the room.
+- **In an online room:** share an invite link. Cards, turns and scores stay in sync, with chat and voice in the room. The chat is end-to-end encrypted, with a key that is only in the link.
 - **Pick up where you left off:** a refresh keeps your game.
 
 ## Built with
@@ -97,7 +97,7 @@ Otherwise open http://localhost:3000. The cards ship with the app, so one-device
 ## Tests
 
 ```bash
-node --test questions.test.mjs feedback-email.test.mjs chat-file.test.mjs
+node --test questions.test.mjs feedback-email.test.mjs chat-file.test.mjs chat-crypto.test.mjs
 ```
 
 The Firestore rules and the cleanup of old rooms have their own tests, which run in a local emulator and need Java 21 or later:

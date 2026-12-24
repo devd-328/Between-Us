@@ -31,7 +31,7 @@ const LEVELS: Record<GameType, { v: Level; l: string; mood: string }[]> = {
 const HINTS: Record<PlayMode, string> = {
   local: "Share one screen and take turns.",
   create: "Each on your own phone. You will get a link to share.",
-  join: "Your partner has the 5-letter room code.",
+  join: "Paste the whole invite link from your partner.",
 };
 
 function Field({ dot, label, ...input }: { dot: string; label: string } & React.ComponentProps<"input">) {
@@ -51,7 +51,7 @@ function Field({ dot, label, ...input }: { dot: string; label: string } & React.
   );
 }
 
-// Wide screens show the deck on the left and the form or the room code on the right
+// Wide screens show the deck on the left and the form or the invite link on the right
 export const DECK_BESIDE = "docked:max-w-[calc(1040rem/17)] docked:py-10 docked:grid docked:grid-cols-[minmax(0,var(--card-w))_minmax(0,1fr)] docked:items-center docked:gap-x-16 docked:text-left";
 
 export function DeckCard({ gameType, level }: { gameType: GameType; level?: Level }) {
@@ -78,8 +78,8 @@ interface GameSetupProps {
   onP2: (v: string) => void;
   myName: string;
   onMyName: (v: string) => void;
-  roomCode: string;
-  onRoomCode: (v: string) => void;
+  inviteLink: string;
+  onInviteLink: (v: string) => void;
   level: Level;
   onLevel: (l: Level) => void;
   error: string | null;
@@ -89,7 +89,7 @@ interface GameSetupProps {
 }
 
 export default function GameSetup(p: GameSetupProps) {
-  const ready = p.playMode === "local" ? p.p1.trim() && p.p2.trim() : p.myName.trim() && (p.playMode === "create" || p.roomCode.length === 5);
+  const ready = p.playMode === "local" ? p.p1.trim() && p.p2.trim() : p.myName.trim() && (p.playMode === "create" || p.inviteLink.trim());
   const title = p.playMode === "join" ? "Join your partner" : p.gameType === "questions" ? "Question cards" : "Truth or dare";
 
   return (
@@ -117,8 +117,8 @@ export default function GameSetup(p: GameSetupProps) {
             <Field dot={p.playMode === "create" ? "bg-p1" : "bg-p2"} label="Your name" value={p.myName} onChange={e => p.onMyName(e.target.value)} />
           )}
           {p.playMode === "join" && (
-            <Field dot="bg-accent" label="Room code" maxLength={5} autoCapitalize="characters" spellCheck={false}
-              value={p.roomCode} onChange={e => p.onRoomCode(e.target.value.toUpperCase().trim())} />
+            <Field dot="bg-accent" label="Invite link" maxLength={500} inputMode="url" autoCapitalize="none" spellCheck={false}
+              value={p.inviteLink} onChange={e => p.onInviteLink(e.target.value)} />
           )}
         </div>
 

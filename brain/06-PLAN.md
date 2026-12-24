@@ -44,8 +44,13 @@
   - [ ] Owner tries it on a real iPhone and Android phone
 - [ ] **15. Delete chat button.** Built 2026-12-25. In this order:
   - [ ] Owner reads and publishes the new `firestore.rules`. Until then the button only shows an error
-  - [ ] Merge and deploy
+  - [x] Merge (pull request 23)
   - [ ] When rooms get sign-in (step 1), let only the two players delete
+- [ ] **16. End-to-end encrypted chat.** Built 2026-12-25. In this order:
+  - [ ] Owner reads the new `firestore.rules`
+  - [ ] Merge and deploy
+  - [ ] Publish the rules straight after. Published earlier, they block the chat on the old version. Until they are published, messages over about 1,450 characters are not sent
+  - [ ] Owner tries an invite link on two real phones, sent through the apps players use
 
 ## After that
 

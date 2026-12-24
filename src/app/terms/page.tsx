@@ -35,7 +35,7 @@ const SECTIONS = [
     title: "Rooms, chat and voice",
     body: (
       <>
-        <p>You are responsible for what you write and say, and for who you give a room code to. Do not use Between Us to:</p>
+        <p>You are responsible for what you write and say, and for who you give an invite link to. Anyone who has the link can read the chat. Do not use Between Us to:</p>
         <ul>
           <li>threaten, harass, bully or blackmail anyone</li>
           <li>share sexual content involving anyone under 18, or intimate content about anyone without their consent</li>
@@ -44,7 +44,7 @@ const SECTIONS = [
           <li>do anything illegal</li>
           <li>enter rooms you were not invited to, attack or overload the site, or get around its limits</li>
         </ul>
-        <p>Chats and calls are not checked by anyone while you play. To report something, email <A href={`mailto:${EMAIL}?subject=${encodeURIComponent("Between Us: report")}`}>{EMAIL}</A> with the room code. If someone is in danger, contact your local emergency services first.</p>
+        <p>Nobody checks chats or calls. The chat is end-to-end encrypted, so I cannot read it, even after a report. To report something, email <A href={`mailto:${EMAIL}?subject=${encodeURIComponent("Between Us: report")}`}>{EMAIL}</A> with the room code, which comes after “room=” in the invite link, and a screenshot or a saved copy of the messages. If someone is in danger, contact your local emergency services first.</p>
         <p>I may delete rooms or messages, or block access, when these rules are broken.</p>
       </>
     ),
@@ -53,7 +53,7 @@ const SECTIONS = [
     title: "What belongs to whom",
     body: (
       <>
-        <p>Your messages stay yours. You allow the site to store them and show them in your room, because the chat cannot work without that.</p>
+        <p>Your messages stay yours. You allow the site to store them in encrypted form and show them in your room, because the chat cannot work without that.</p>
         <p>The name, design and cards of Between Us belong to Dev Das, apart from parts made by others, which stay under their own licences. You are welcome to play, take screenshots and share them. Please ask before you copy the cards or the site into another product.</p>
         <p>If you send an idea through the feedback page, it can be used in Between Us without payment.</p>
       </>

@@ -7,6 +7,7 @@ import {
   getFirestore, connectFirestoreEmulator, setLogLevel, doc, collection, getDoc, getDocs, setDoc, updateDoc,
   deleteDoc, addDoc, onSnapshot, query, orderBy, serverTimestamp, writeBatch,
 } from "firebase/firestore";
+import { encrypt } from "./src/lib/chatCrypto.ts";
 
 const emulator = process.env.FIRESTORE_EMULATOR_HOST;
 assert(emulator, "Run this through the Firestore emulator, see the first lines of this file");
@@ -22,7 +23,9 @@ const room = (extra = {}) => ({
   p1: "Ana", p2: "", history: ["q1"], histPos: 0, flipped: false, player: 1, intensityPref: "random", ...extra,
 });
 const ref = (code) => doc(db, "rooms", code);
-const msg = (extra = {}) => ({ text: "hi", senderName: "Ana", timestamp: serverTimestamp(), ...extra });
+const locked = (text) => encrypt("secret", "id", "Ana", text);
+const hi = await locked("hi");
+const msg = (extra = {}) => ({ text: hi, senderName: "Ana", timestamp: serverTimestamp(), ...extra });
 const say = (code, extra) => addDoc(collection(db, "rooms", code, "messages"), msg(extra));
 const open = async (code, joined = true) => {
   await setDoc(ref(code), room());
@@ -98,11 +101,11 @@ test("bad room data is rejected", async () => {
 test("bad chat messages are rejected", async () => {
   await open("CHAT2");
   await Promise.all([
-    { senderName: "Eve" }, { text: "" }, { text: "x".repeat(2001) }, { text: 5 }, { timestamp: new Date(0) }, { junk: 1 },
+    { senderName: "Eve" }, { text: "" }, { text: "Plain text that anyone with the database could read" }, { text: "hi" }, { text: "A".repeat(8041) }, { text: 5 }, { timestamp: new Date(0) }, { junk: 1 },
   ].map((b) => denied(say("CHAT2", b))));
   await denied(say("NOPE2"));
-  const sent = await say("CHAT2", { text: "x".repeat(2000) });
-  await denied(updateDoc(sent, { text: "edited" }));
+  const sent = await say("CHAT2", { text: await locked("€".repeat(2000)) }); // the longest a message can get
+  await denied(updateDoc(sent, { text: hi }));
 });
 
 test("a player can delete the whole chat and leave a note in one go", async () => {
@@ -110,10 +113,11 @@ test("a player can delete the whole chat and leave a note in one go", async () =
   const sent = [await say("CHAT3"), await say("CHAT3")];
   const batch = writeBatch(db);
   sent.forEach((m) => batch.delete(m));
-  batch.set(doc(collection(db, "rooms", "CHAT3", "messages")), msg({ text: "Deleted the chat." }));
+  const note = await locked("Deleted the chat.");
+  batch.set(doc(collection(db, "rooms", "CHAT3", "messages")), msg({ text: note }));
   await batch.commit();
   const left = await getDocs(collection(db, "rooms", "CHAT3", "messages"));
-  assert.deepEqual(left.docs.map((d) => d.data().text), ["Deleted the chat."]);
+  assert.deepEqual(left.docs.map((d) => d.data().text), [note]);
   await denied(deleteDoc(ref("CHAT3")));
 });
 

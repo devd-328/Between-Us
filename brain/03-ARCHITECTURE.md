@@ -19,6 +19,7 @@ Installed versions: Next.js 16.5.3 (App Router, React Compiler on), React 19.2.4
 | `src/app/api/feedback/route.ts` | Emails feedback through Gmail. Takes 5 messages per visitor every 10 minutes, on each server instance |
 | `src/lib/feedbackEmail.ts` | The design of that email, and the ready-written reply its button opens. Tested by `feedback-email.test.mjs` |
 | `src/app/api/cleanup/route.ts`, `src/lib/cleanup.ts` | Deletes rooms and their chat 30 days after the last move or message. Vercel calls it once a day (`schedules` in `vercel.json`). Tested by `cleanup.test.mjs` |
+| `src/lib/chatCrypto.ts` | Makes the secret in the invite link, works out the room code from it, and locks and unlocks chat messages. Tested by `chat-crypto.test.mjs` |
 | `src/lib/chatFile.ts` | Writes the chat as a text file, then opens the share menu on phones or downloads it. Tested by `chat-file.test.mjs` |
 | `src/lib/contact.ts` | The owner's public contact links |
 | `src/app/layout.tsx` | Fonts and page metadata |
@@ -40,7 +41,7 @@ Installed versions: Next.js 16.5.3 (App Router, React Compiler on), React 19.2.4
 
 ## Screens
 
-The routes are `/` (landing), `/play` (the game), `/feedback`, `/privacy` and `/terms`. In `/play`, the `mode` state switches between `splash`, `browse` and `game`. An invite link is `/play?room=CODE`, which opens the join form with the code filled in. Older links, `/?room=CODE`, are redirected in `next.config.ts`. The browser Back button moves between screens, and closes the chat first when it covers the card.
+The routes are `/` (landing), `/play` (the game), `/feedback`, `/privacy` and `/terms`. In `/play`, the `mode` state switches between `splash`, `browse` and `game`. An invite link is `/play?room=CODE#SECRET`, which opens the join form with the link filled in. A room can only be joined with the whole link. Older links, `/?room=CODE`, are redirected in `next.config.ts`. The browser Back button moves between screens, and closes the chat first when it covers the card.
 
 On screens at least 1024px wide the chat sits beside the card. Below that it covers the card and shows the question at the top.
 
@@ -61,7 +62,7 @@ Mild shows levels 1 and 2, Spicy shows 3, Deep shows 4 and 5. Truths and dares h
 | `relationship` | US | 5 |
 | `late-night` | LATE NIGHT | 5 |
 
-**`rooms/{CODE}`**: the code is up to 5 letters and numbers.
+**`rooms/{CODE}`**: the code is 5 letters and numbers, worked out from the secret in the invite link.
 
 | Field | Meaning |
 |---|---|
@@ -73,7 +74,7 @@ Mild shows levels 1 and 2, Spicy shows 3, Deep shows 4 and 5. Truths and dares h
 | `intensityPref` | 1, 2, 3 or `"random"` |
 | `v1`, `v2` | Whether each player is in the voice call |
 
-**`rooms/{CODE}/messages/{id}`**: `text`, `senderName`, `timestamp`.
+**`rooms/{CODE}/messages/{id}`**: `text` (encrypted), `senderName`, `timestamp`.
 
 **`feedback/{id}`**: `kind` (`idea`, `problem` or `praise`), `message`, `contact`, `timestamp`. Anyone can add one. Nobody can read them through the app: the owner reads them in the Firebase console.
 
@@ -87,9 +88,15 @@ A daily job deletes a room and its messages when neither has changed for 30 days
 4. Each device counts the score from the moves it sees in the room. Moves made while a device is offline are not counted.
 5. Turns are only enforced in the interface: buttons are disabled when it is not your turn.
 
+## Chat encryption
+
+The host's browser makes a random 128-bit secret. It is only in the invite link, after the `#`, which browsers do not send to servers, and in `sessionStorage`. SHA-256 turns it into the room code and, separately, the AES-GCM key. Each message is locked together with its id and sender name, so it cannot be copied to another place or name. Messages that do not open are left out of the chat. The app never sends plain text, and the rules refuse most of it.
+
+Not encrypted: names, the game, message times and lengths, and voice calls. Encryption needs `https` or `localhost`, so online rooms do not open on a phone through a plain `http` address on the local network.
+
 ## State saved in the browser
 
-`sessionStorage` (one `bu_state2` key) keeps the mode, names, turn, history, scores, saved questions, room code and role through a refresh. `bu_seen_CODE` keeps how many chat messages were read. Both end when the tab closes. An invite link overrides it.
+`sessionStorage` (one `bu_state2` key) keeps the mode, names, turn, history, scores, saved questions, room code, room secret and role through a refresh. `bu_seen_CODE` keeps how many chat messages were read. Both end when the tab closes. An invite link overrides it.
 
 Two libraries store things of their own that stay after the tab closes: Agora a random `websdk_ng_install_id` in `localStorage`, as soon as an online room opens, and Firebase a `firebase-heartbeat-database` in IndexedDB. The app sets no cookies.
 

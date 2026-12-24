@@ -4,6 +4,10 @@ Newest first. Add the date, the decision and the reason.
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-25 | [CONFIRMED] The chat is end-to-end encrypted, and the owner cannot read it | The owner asked |
+| 2026-12-25 | Rooms are joined with the whole invite link, not the 5-letter code | The code is too short to be a key and is in the database |
+| 2026-12-25 | The room code is worked out from the secret | A damaged link gives an error instead of a chat that looks empty, and rooms need no new field |
+| 2026-12-25 | Names and the game are not encrypted | More work, and the owner asked about the chat. The privacy policy says so |
 | 2026-12-25 | [CONFIRMED] No browser pop-ups anywhere, only the site's own dialog | The owner asked |
 | 2026-12-25 | [CONFIRMED] Either player can delete the chat for both, before rooms have sign-in. Anyone with the room code could do it too | The owner chose the button now over sign-in first. The privacy policy says so |
 | 2026-12-25 | Whoever deletes the chat leaves the message "Deleted the chat." | The other player knows it is not a fault, and rooms need no new field |
