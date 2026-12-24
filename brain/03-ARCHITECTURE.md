@@ -26,6 +26,7 @@ Installed versions: Next.js 16.5.3 (App Router, React Compiler on), React 19.2.4
 | `src/app/api/token/route.ts` | Makes a 1-hour Agora voice token for a room |
 | `src/components/FlipCard.tsx` | The card, used everywhere. Its flip and glow are CSS in `globals.css` |
 | `src/components/GameSetup.tsx` | Setup form for both games |
+| `src/components/Dialog.tsx` | Every question or notice that stops the player. Built on the browser's own `<dialog>` element |
 | `src/components/ChatOverlay.tsx` | Chat panel, and the home of the voice buttons |
 | `src/components/VoiceControls.tsx` | Joins, leaves and mutes the voice call |
 | `src/components/LottieBackground.tsx` | Starfield. It does not use Lottie, despite the name |

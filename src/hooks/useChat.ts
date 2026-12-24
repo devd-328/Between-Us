@@ -1,6 +1,6 @@
 import { useState, useEffect, useEffectEvent } from "react";
 import { db } from "@/lib/firebase";
-import { collection, onSnapshot, query, orderBy, type Timestamp } from "firebase/firestore";
+import { collection, doc, onSnapshot, query, orderBy, serverTimestamp, writeBatch, type Timestamp } from "firebase/firestore";
 
 export interface ChatMessage {
   id: string;
@@ -8,6 +8,20 @@ export interface ChatMessage {
   senderName: string;
   timestamp: Timestamp;
   pending: boolean; // not on the server yet
+}
+
+// Left in the chat by whoever deleted it, so the other player knows it is not a fault
+export const DELETED = "Deleted the chat.";
+
+export async function deleteChat(roomId: string, myName: string, messages: ChatMessage[]) {
+  const chat = collection(db, "rooms", roomId, "messages");
+  // Firestore takes 500 changes at a time, and the note is one of them
+  for (let i = 0; i < messages.length; i += 499) {
+    const batch = writeBatch(db);
+    messages.slice(i, i + 499).forEach(m => batch.delete(doc(chat, m.id)));
+    if (i + 499 >= messages.length) batch.set(doc(chat), { text: DELETED, senderName: myName, timestamp: serverTimestamp() });
+    await batch.commit();
+  }
 }
 
 const seenKey = (roomId: string) => `bu_seen_${roomId}`;
@@ -18,7 +32,8 @@ export function useChat(roomId: string | null, myName: string, isOpen: boolean) 
   // How many of the other player's messages were on screen. Kept through a refresh.
   const [seen, setSeen] = useState(0);
   const received = messages.filter(m => m.senderName !== myName).length;
-  if (isOpen && seen !== received) setSeen(received);
+  // It goes down when the chat is deleted, or new messages would not count as unread
+  if (isOpen ? seen !== received : seen > received) setSeen(received);
   const unreadCount = isOpen ? 0 : Math.max(0, received - seen);
 
   useEffect(() => {

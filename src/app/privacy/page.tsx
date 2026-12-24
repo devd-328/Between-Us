@@ -29,7 +29,7 @@ const SECTIONS = [
           <li>your chat messages, with the sender’s name and the time</li>
           <li>whether each of you is in the voice call</li>
         </ul>
-        <p><strong>A room has no password.</strong> Anyone who has its code may be able to read what is in it, including the chat. Send the link only to the person you are playing with, and do not put passwords, addresses or other private details in the chat.</p>
+        <p><strong>A room has no password.</strong> Anyone who has its code may be able to read what is in it, and read or delete the chat. Send the link only to the person you are playing with, and do not put passwords, addresses or other private details in the chat.</p>
         <p>The chat is not end-to-end encrypted. I can open rooms in the database, and I only do that to fix a problem, answer a request or a report, or follow the law.</p>
       </>
     ),
@@ -78,7 +78,7 @@ const SECTIONS = [
   },
   {
     title: "How long it is kept",
-    body: <p>A room and its chat are <strong>deleted automatically about {KEEP_DAYS} days after the last move or message</strong>. They are not deleted when you leave, but you can ask me to delete them sooner. Google may keep copies in its own backups for a while after that. Either player can save a copy of the chat at the end of a game, and deleting a room does not delete saved copies. Feedback is kept for as long as it is useful, or until you ask me to delete it.</p>,
+    body: <p>A room and its chat are <strong>deleted automatically about {KEEP_DAYS} days after the last move or message</strong>. They are not deleted when you leave. At the end of a game, either player can delete the chat for both of you straight away. To have the whole room deleted sooner, email me. Google may keep copies in its own backups for a while after that. Either player can save a copy of the chat at the end of a game, and deleting a room does not delete saved copies. Feedback is kept for as long as it is useful, or until you ask me to delete it.</p>,
   },
   {
     title: "Your choices and rights",

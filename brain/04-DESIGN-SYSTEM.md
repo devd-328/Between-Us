@@ -38,6 +38,7 @@ Defined in `src/app/globals.css`. Use the names.
 - **Heat:** `--heat-1` (blue) to `--heat-5` (coral) in `globals.css`. The card's intensity sets the colour of its edge, label and the glow behind the page.
 - **Buttons and filters:** full pills. Outlined by default, gradient for the main action.
 - **Back button:** `BackButton.tsx` on every game screen. A round arrow on phones, an arrow with a label on wide screens.
+- **Dialog:** `Dialog.tsx`. Never use the browser's `alert` or `confirm`: they show the site address and do not match. Cancel comes first and has the focus, the action is rose.
 - **Icons:** Lucide.
 
 ## Wide screens

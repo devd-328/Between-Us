@@ -23,6 +23,8 @@ service cloud.firestore {
         allow read: if true;
         allow create: if validMessage(request.resource.data)
           && request.resource.data.senderName in roomNames(code);
+        // For the Delete chat button. There is no sign-in, so this is anyone who knows the room code.
+        allow delete: if true;
       }
     }
 

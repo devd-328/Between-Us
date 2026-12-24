@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { initializeApp, deleteApp } from "firebase/app";
 import {
   getFirestore, connectFirestoreEmulator, setLogLevel, doc, collection, getDoc, getDocs, setDoc, updateDoc,
-  deleteDoc, addDoc, onSnapshot, query, orderBy, serverTimestamp,
+  deleteDoc, addDoc, onSnapshot, query, orderBy, serverTimestamp, writeBatch,
 } from "firebase/firestore";
 
 const emulator = process.env.FIRESTORE_EMULATOR_HOST;
@@ -103,7 +103,18 @@ test("bad chat messages are rejected", async () => {
   await denied(say("NOPE2"));
   const sent = await say("CHAT2", { text: "x".repeat(2000) });
   await denied(updateDoc(sent, { text: "edited" }));
-  await denied(deleteDoc(sent));
+});
+
+test("a player can delete the whole chat and leave a note in one go", async () => {
+  await open("CHAT3");
+  const sent = [await say("CHAT3"), await say("CHAT3")];
+  const batch = writeBatch(db);
+  sent.forEach((m) => batch.delete(m));
+  batch.set(doc(collection(db, "rooms", "CHAT3", "messages")), msg({ text: "Deleted the chat." }));
+  await batch.commit();
+  const left = await getDocs(collection(db, "rooms", "CHAT3", "messages"));
+  assert.deepEqual(left.docs.map((d) => d.data().text), ["Deleted the chat."]);
+  await denied(deleteDoc(ref("CHAT3")));
 });
 
 test("feedback can be sent, but not read or changed", async () => {
