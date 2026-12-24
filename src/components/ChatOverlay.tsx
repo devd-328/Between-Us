@@ -35,15 +35,19 @@ export default function ChatOverlay({ roomId, currentPlayerName, otherPlayerName
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const atBottom = useRef(true);
+  const wasOpen = useRef(isOpen);
 
   const scrollToEnd = () => { if (listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight; };
 
   useLayoutEffect(() => {
+    const justOpened = isOpen && !wasOpen.current;
+    wasOpen.current = isOpen;
     if (!isOpen) return;
     atBottom.current = true;
     scrollToEnd();
-    // Not on phones, where it would open the keyboard over the messages
-    if (window.matchMedia("(hover: hover)").matches) inputRef.current?.focus({ preventScroll: true });
+    // Only when the player opens it: on wide screens the chat starts open and must not take the focus.
+    // Not on phones, where it would open the keyboard over the messages.
+    if (justOpened && window.matchMedia("(hover: hover)").matches) inputRef.current?.focus({ preventScroll: true });
   }, [isOpen]);
 
   // Follow new messages, but never pull the player away from older ones they are reading
@@ -71,8 +75,8 @@ export default function ChatOverlay({ roomId, currentPlayerName, otherPlayerName
     if (!isOpen || !view || !panel) return;
     const fit = () => {
       if (view.scale > 1.01) return; // zoomed in by the player, not the keyboard
-      panel.style.top = `${view.offsetTop}px`;
-      panel.style.height = `${view.height}px`;
+      panel.style.setProperty("--view-top", `${view.offsetTop}px`);
+      panel.style.setProperty("--view-height", `${view.height}px`);
     };
     fit();
     view.addEventListener("resize", fit);
@@ -80,7 +84,8 @@ export default function ChatOverlay({ roomId, currentPlayerName, otherPlayerName
     return () => {
       view.removeEventListener("resize", fit);
       view.removeEventListener("scroll", fit);
-      panel.style.top = panel.style.height = "";
+      panel.style.removeProperty("--view-top");
+      panel.style.removeProperty("--view-height");
     };
   }, [isOpen]);
 
@@ -130,7 +135,7 @@ export default function ChatOverlay({ roomId, currentPlayerName, otherPlayerName
         inert={!isOpen}
         aria-label={`Chat with ${otherPlayerName}`}
         onKeyDown={e => { if (e.key === "Escape") onClose(); }}
-        className={`fixed top-0 right-0 h-dvh w-full min-[480px]:max-w-sm bg-bg-base border-l border-card-border z-[101] flex flex-col transition-[translate] duration-300 motion-reduce:transition-none ${isOpen ? "translate-x-0 shadow-2xl" : "translate-x-full"}`}
+        className={`fixed top-(--view-top,0px) right-0 h-(--view-height,100dvh) w-full min-[480px]:max-w-sm bg-bg-base border-l border-card-border z-[101] flex flex-col transition-[translate] duration-300 motion-reduce:transition-none docked:top-[calc(var(--view-top,0px)+1.25rem)] docked:right-[max(1.25rem,calc(50%-700rem/17))] docked:h-[calc(var(--view-height,100dvh)-2.5rem)] docked:max-w-[22rem] docked:rounded-2xl docked:border docked:overflow-hidden ${isOpen ? "translate-x-0 shadow-2xl" : "translate-x-full docked:translate-x-[100vw]"}`}
       >
         <div className="pl-5 pr-3 py-3 border-b border-card-border flex items-center justify-between gap-3 bg-bg-panel">
           <h2 className="min-w-0 truncate font-semibold text-[1rem] text-text-main">{otherPlayerName}</h2>

@@ -85,6 +85,11 @@
     --background: #0A101E;
     --foreground: #F4F0FF;
 
+    /* Page width and side space, shared by every wide page */
+    --page-max: calc(1760rem / 17);
+    --card-w: calc(360rem / 17);
+    --page-x: clamp(1.5rem, 5vw, 5rem);
+
     /* Card colour by intensity, cool to hot */
     --heat-1: #7FB2EA;
     --heat-2: #A3A0F0;
@@ -97,7 +102,8 @@
     color-scheme: dark;
     scroll-behavior: smooth;
     -webkit-text-size-adjust: 100%;
-    font-size: 17px;
+    /* 17px everywhere, growing only on monitors that are both wide and tall. Sizes written as rem / 17 grow with it. */
+    font-size: clamp(17px, min(0.9vw, 1.75vh), 26px);
     @apply font-sans;
   }
 
@@ -175,9 +181,9 @@
   .card-scene {
     position: relative;
     width: 100%;
-    max-width: 360px;
-    height: clamp(300px, 54vh, 500px);
-    height: clamp(300px, 54dvh, 500px);
+    max-width: var(--card-w);
+    height: clamp(300px, 54vh, calc(500rem / 17));
+    height: clamp(300px, 54dvh, calc(500rem / 17));
   }
   @media (orientation: landscape) and (max-height: 520px) {
     .card-scene { height: clamp(230px, calc(100vh - 130px), 390px); }

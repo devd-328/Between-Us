@@ -24,6 +24,11 @@
   - [ ] Owner adds `GMAIL_USER` and `GMAIL_PASS` in Vercel
   - [ ] Merge, then send one message from the live feedback page
   - [ ] Try the chat on a real iPhone and Android phone, with the keyboard open
+- [x] **11. Desktop layout.** Built 2026-12-24. Every `/play` screen was one 460px column on wide screens.
+  - [x] Online game: players, card and an always-open chat with the call buttons, side by side
+  - [x] One device: a player on each side of the card
+  - [x] Menu: the three games as cards
+  - [x] Browse: filters on the left, saved cards on the right
 
 ## After that
 

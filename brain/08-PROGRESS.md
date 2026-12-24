@@ -4,6 +4,9 @@
 
 Newest first.
 
+- **2026-12-25:** Widened the landing page, feedback page, menu and footer, and resized the landing headline so Play is on the first screen. Checked from 320px to 3440px wide, and in Chromium, Firefox and Safari engines. The site now scales up on big monitors. Game phone screens measured the same as before. No real phones tested. On the branch `desktop-layouts`.
+- **2026-12-24:** Built the desktop layouts for both games, the menu and Browse. Tested with two players on the local database at three desktop sizes. Phone screens measured the same before and after. Voice was not tested.
+- **2026-12-24:** `NEXT_PUBLIC_FIRESTORE_EMULATOR` alone does not make the app local. `next.config.ts` replaces it with `FIRESTORE_EMULATOR_HOST`, and without that the app uses the live database.
 - **2026-12-23:** Feedback is now emailed to the owner as well as saved. Added `nodemailer`. The email has its own design and a button that opens a ready-written reply. A plain test email reached the owner through real Gmail. The designed one was checked in a browser only.
 - **2026-12-23:** Removed the number of cards from the landing page, the README and these notes.
 - **2026-12-23:** Added the landing page and the feedback page, and moved the game to `/play`. Reworked the chat: it sits beside the card on desktop, shows the question on phones, previews new messages, shows times and "Sending…", returns failed messages, wraps long links, keeps your place while you read older messages, and no longer marks old messages unread after a refresh. Added `npm run dev:emulator`. Tested on the emulator with two tabs at phone and desktop size. The 9 rules tests and 6 card tests pass. Voice and real phones were not tested. Not merged or deployed, and the new rules are not published.

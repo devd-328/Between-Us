@@ -21,18 +21,19 @@ const heading = "font-serif font-light text-[clamp(2rem,5vw,2.8rem)] leading-tig
 export default function LandingPage() {
   return (
     <>
-      <header className="relative z-10 w-full max-w-[1080px] mx-auto px-6 pt-6 flex items-center justify-between gap-4">
+      <header className="relative z-10 w-full max-w-(--page-max) mx-auto px-(--page-x) pt-6 flex items-center justify-between gap-4">
         <span className="whitespace-nowrap text-[1.1rem] font-extrabold tracking-[0.1em] uppercase brand-gradient-text">Between Us</span>
         <Link href="/feedback" className="py-3 text-[0.9rem] text-text-muted hover:text-text-main transition-colors">Feedback</Link>
       </header>
 
-      <main className="relative z-10 w-full max-w-[1080px] mx-auto px-6">
-        <section className="grid items-center gap-x-12 gap-y-14 py-8 md:py-16 md:min-h-[calc(100dvh-6rem)] md:grid-cols-[1.15fr_1fr]">
+      <main className="relative z-10 w-full max-w-(--page-max) mx-auto px-(--page-x)">
+        <section className="grid items-center gap-x-12 gap-y-14 py-8 short:py-3 md:min-h-[calc(100dvh-6rem)] md:grid-cols-[1.15fr_1fr] lg:grid-cols-[1.5fr_1fr]">
           <div>
-            <h1 className="font-serif font-light text-[clamp(2.6rem,8vw,5rem)] leading-[1.02] text-text-main text-balance">Ask what you never get around to asking</h1>
-            <p className="mt-5 max-w-[42ch] text-[1.1rem] leading-relaxed text-text-muted">Truth or dare and question cards for two people. Play on one phone, or each on your own from anywhere.</p>
-            <Link href="/play" className={`${play} mt-8`}><Play size={20} className="fill-current" aria-hidden /> Play</Link>
-            <p className="mt-5 text-[0.9rem] text-text-dim">Free, with no sign-up.</p>
+            {/* Sized by height as well as width, so Play stays on the first screen */}
+            <h1 className="font-serif font-light text-[clamp(2.2rem,11.3vw,max(2.6rem,8vw))] md:text-[clamp(2.6rem,min(5.6vw,12.5vh),7rem)] short:text-[2.4rem] leading-[1.02] text-text-main text-balance">Ask what you never get around to asking</h1>
+            <p className="mt-5 short:mt-2 max-w-[42ch] text-[1.1rem] md:text-[clamp(1.1rem,1.2vw,1.35rem)] short:text-[1rem] leading-relaxed text-text-muted">Truth or dare and question cards for two people. Play on one phone, or each on your own from anywhere.</p>
+            <Link href="/play" className={`${play} mt-8 short:mt-4`}><Play size={20} className="fill-current" aria-hidden /> Play</Link>
+            <p className="mt-5 short:mt-2 text-[0.9rem] text-text-dim">Free, with no sign-up.</p>
           </div>
           <div className="flex justify-center"><TryCard /></div>
         </section>

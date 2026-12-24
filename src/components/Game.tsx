@@ -15,9 +15,9 @@ import { ArrowLeft, Share2, Bookmark, BookmarkCheck, Layers, Users, Flame, SkipF
 const FILTERS = ["ALL", "FUN", "WHAT IF", "DEEP", "US", "LATE NIGHT"];
 
 const HOME = [
-  { id: "truth-dare", icon: Flame, title: "Truth or Dare", text: "Pick one. It gets braver every round." },
-  { id: "questions", icon: Users, title: "Question Cards", text: "Take turns, two players, one deck." },
-  { id: "browse", icon: Layers, title: "Browse", text: "Flip through the cards on your own." },
+  { id: "truth-dare", icon: Flame, title: "Truth or Dare", text: "Pick one. It gets braver every round.", look: "[--heat:var(--heat-5)] docked:-rotate-3" },
+  { id: "questions", icon: Users, title: "Question Cards", text: "Take turns, two players, one deck.", look: "[--heat:var(--heat-3)] docked:-translate-y-3" },
+  { id: "browse", icon: Layers, title: "Browse", text: "Flip through the cards on your own.", look: "[--heat:var(--heat-1)] docked:rotate-3" },
 ] as const;
 
 // A small rule under each revealed question, so the listening player has a part too
@@ -41,6 +41,7 @@ const corner = "absolute top-6 z-20 text-text-dim hover:text-text-main transitio
 
 // Wide screens keep the chat beside the card. Same query as the docked variant in globals.css
 const DOCKED = "(min-width: 1024px) and (min-height: 521px)";
+const isDocked = () => window.matchMedia(DOCKED).matches;
 
 export default function Game() {
   return (
@@ -107,6 +108,7 @@ function Home() {
         setHistPos(s.histPos);
         setOnlineRoomId(s.onlineRoomId);
         setIsHost(s.isHost);
+        setChatOpen(s.mode === "game" && isDocked());
       }
     } catch { /* ignore private/incognito */ }
     if (room) {
@@ -128,7 +130,7 @@ function Home() {
 
   // ── The phone's Back button goes to the previous screen instead of leaving the site ──
   useEffect(() => {
-    const onPop = (e: PopStateEvent) => { setMode(e.state?.mode ?? "splash"); setChatOpen(false); };
+    const onPop = (e: PopStateEvent) => { setMode(e.state?.mode ?? "splash"); setChatOpen(e.state?.mode === "game" && isDocked()); };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, []);
@@ -140,7 +142,7 @@ function Home() {
 
   // Where the chat covers the card it gets its own history entry, so the Back button closes it
   const openChat = () => {
-    if (!window.matchMedia(DOCKED).matches) window.history.pushState({ mode: "game", chat: true }, "");
+    if (!isDocked()) window.history.pushState({ mode: "game", chat: true }, "");
     setChatOpen(true);
   };
   const closeChat = () => {
@@ -250,6 +252,7 @@ function Home() {
     }
     if (!running) setLevel("random");
     setGameType(type);
+    setChatOpen(isDocked());
     goTo("game");
   };
 
@@ -269,6 +272,7 @@ function Home() {
     // The invite is used up: a refresh should return to this room, not to the join form
     window.history.replaceState({ mode: "game" }, "", window.location.pathname);
     setIsHost(host);
+    setChatOpen(isDocked());
     setOnlineRoomId(roomId);
   };
 
@@ -332,12 +336,12 @@ function Home() {
   if (mode === "splash") {
     const peek = deck[0];
     return (
-      <main className="flex flex-col items-center justify-center min-h-dvh px-5 py-12 relative z-10 w-full max-w-[460px] mx-auto text-center">
-        <h1 className="whitespace-nowrap text-[clamp(1.9rem,10.5vw,2.9rem)] font-black tracking-[0.12em] uppercase brand-gradient-text leading-none"><Link href="/">Between Us</Link></h1>
-        <p className="text-text-muted mt-4">What are you two playing?</p>
+      <main className="flex flex-col items-center justify-center min-h-dvh px-5 py-12 relative z-10 w-full max-w-[calc(460rem/17)] docked:max-w-(--page-max) docked:px-(--page-x) docked:pt-24 mx-auto text-center">
+        <h1 className="whitespace-nowrap text-[clamp(1.9rem,10.5vw,2.9rem)] font-black tracking-[0.12em] uppercase brand-gradient-text leading-none docked:absolute docked:top-9 docked:left-(--page-x) docked:text-[1.1rem]"><Link href="/">Between Us</Link></h1>
+        <p className="text-text-muted mt-4 docked:mt-0 docked:mb-14 docked:font-serif docked:text-[2.8rem] docked:leading-tight docked:text-text-main">What are you two playing?</p>
 
         {/* A half-hidden question from today's shuffle */}
-        <div className="h-24 my-8 w-full flex items-center justify-center">
+        <div className="docked:hidden h-24 my-8 w-full flex items-center justify-center">
           {peek && (
             <motion.button
               initial={{ opacity: 0, y: 30, rotate: 6 }}
@@ -353,36 +357,36 @@ function Home() {
           )}
         </div>
 
-        <div className="flex flex-col gap-3 w-full">
-          {HOME.map(({ id, icon: Icon, title, text }) => {
+        <div className="flex flex-col gap-3 w-full docked:grid docked:grid-cols-3 docked:gap-7 docked:max-w-[clamp(900px,60vw,calc(1200rem/17))]">
+          {HOME.map(({ id, icon: Icon, title, text, look }) => {
             const running = id !== "browse" && (gameStarted || onlineRoomId) && isTruthOrDare === (id === "truth-dare");
             return (
               <button key={id}
                 onClick={() => { if (id === "browse") { setDeck(shuffle); showBrowse(0); goTo("browse"); } else openGame(id); }}
-                className="group w-full flex items-center gap-4 bg-bg-panel/70 border border-card-border rounded-2xl p-4 text-left transition-colors hover:border-accent hover:bg-bg-elevated">
+                className={`${look} group w-full flex items-center gap-4 bg-bg-panel/70 border border-card-border rounded-2xl p-4 text-left transition-colors hover:border-accent hover:bg-bg-elevated docked:h-[clamp(260px,46dvh,calc(480rem/17))] docked:flex-col docked:items-start docked:rounded-[22px] docked:p-7 docked:bg-bg-panel docked:bg-linear-to-b docked:from-(--heat)/20 docked:to-transparent docked:to-65% docked:border-(--heat)/45 docked:hover:border-(--heat) docked:hover:-translate-y-5 docked:transition-[translate,border-color] docked:duration-300 motion-reduce:transition-none`}>
                 <span className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 ${id === "truth-dare" ? "bg-rose/15 text-rose" : "bg-accent/15 text-accent-alt"}`}><Icon size={22} /></span>
-                <span className="flex-1">
-                  <span className="block text-[1.05rem] font-semibold text-text-main">{title}</span>
-                  <span className="block text-[0.85rem] text-text-muted">{running ? "Continue your game" : text}</span>
+                <span className="flex-1 docked:flex-none docked:mt-auto">
+                  <span className="block text-[1.05rem] font-semibold text-text-main docked:mb-2 docked:font-serif docked:font-normal docked:text-[2rem] docked:leading-tight">{title}</span>
+                  <span className="block text-[0.85rem] text-text-muted docked:text-balance">{running ? "Continue your game" : text}</span>
                 </span>
-                <span aria-hidden className="text-text-dim transition-transform group-hover:translate-x-1">→</span>
+                <span aria-hidden className="docked:hidden text-text-dim transition-transform group-hover:translate-x-1">→</span>
               </button>
             );
           })}
         </div>
-        <Link href="/feedback" className="mt-8 px-4 py-2 text-[0.85rem] text-text-muted hover:text-text-main underline underline-offset-4 transition-colors">Send feedback</Link>
+        <Link href="/feedback" className="mt-8 docked:absolute docked:top-6 docked:right-[calc(var(--page-x)-1rem)] docked:mt-0 px-4 py-2 text-[0.85rem] text-text-muted hover:text-text-main underline underline-offset-4 transition-colors">Send feedback</Link>
       </main>
     );
   }
 
   // ── BROWSE ──────────────────────────────────────────────────────
   if (mode === "browse") return (
-    <main className="flex flex-col items-center min-h-dvh overflow-x-clip relative z-10 w-full max-w-[460px] mx-auto px-5 pt-7 pb-16">
+    <main className="flex flex-col items-center min-h-dvh overflow-x-clip relative z-10 w-full max-w-[calc(460rem/17)] mx-auto px-5 pt-7 pb-16 docked:max-w-[calc(1120rem/17)] docked:pb-7 docked:grid docked:grid-cols-[minmax(0,1fr)_minmax(0,var(--card-w))_minmax(0,1fr)] docked:grid-rows-[auto_1fr] docked:gap-x-14 docked:items-center">
       {browseQ && <div className="heat-glow -z-10" style={{ "--heat": heatOf(browseQ) } as React.CSSProperties} />}
       <button onClick={() => goTo("splash")} aria-label="Back to home" className={`${corner} left-2`}><ArrowLeft size={22} /></button>
-      <h1 className="text-[1.4rem] font-extrabold tracking-[0.12em] uppercase brand-gradient-text h-11 flex items-center mb-5">Between Us</h1>
+      <h1 className="text-[1.4rem] font-extrabold tracking-[0.12em] uppercase brand-gradient-text h-11 flex items-center mb-5 docked:col-span-3 docked:justify-self-center">Between Us</h1>
 
-      <div className="w-full flex gap-2 mb-7 overflow-x-auto pb-1 no-scrollbar">
+      <div className="w-full flex gap-2 mb-7 overflow-x-auto pb-1 no-scrollbar docked:w-44 docked:flex-col docked:mb-0 docked:col-start-1 docked:row-start-2">
         {FILTERS.map(tab => (
           <button key={tab} aria-pressed={filter === tab} onClick={() => { setFilter(tab); showBrowse(0); }}
             className={`shrink-0 text-[0.78rem] tracking-[0.06em] rounded-full border px-4 py-2.5 transition-colors ${filter === tab ? "border-accent text-accent-alt bg-accent/15" : quiet}`}>{tab}</button>
@@ -390,44 +394,43 @@ function Home() {
       </div>
 
       {browseQ && (
-        <>
+        <div className="w-full flex flex-col items-center docked:col-start-2 docked:row-start-2">
           <FlipCard key={browseQ.id} question={browseQ} isFlipped={browseFlipped} onFlip={() => setBrowseFlipped(f => !f)} />
 
-          <div className="flex gap-3 mt-9 w-full max-w-[360px]">
+          <div className="flex gap-3 mt-9 w-full max-w-(--card-w)">
             <button onClick={() => toggleSave(browseQ)} aria-pressed={isSaved(browseQ)} className={`${pill} ${isSaved(browseQ) ? "border-rose text-rose" : quiet}`}>
               {isSaved(browseQ) ? <BookmarkCheck size={16} /> : <Bookmark size={16} />} {isSaved(browseQ) ? "Saved" : "Save"}
             </button>
             <button onClick={() => showBrowse((browseIdx + 1) % filtered.length)} className={`${pill} ${main} flex-1`}>Next card →</button>
           </div>
 
-          <div className="w-full max-w-[360px] h-[3px] mt-7 bg-card-border rounded-full overflow-hidden">
+          <div className="w-full max-w-(--card-w) h-[3px] mt-7 bg-card-border rounded-full overflow-hidden">
             <div className="h-full bg-accent rounded-full transition-all duration-500" style={{ width: `${((browseIdx + 1) / filtered.length) * 100}%` }} />
           </div>
-        </>
+        </div>
       )}
 
-      {saved.length > 0 && (
-        <section className="w-full mt-10">
-          <h2 className="text-[0.95rem] text-text-muted mb-3">Saved cards</h2>
-          <ul className="flex flex-col gap-2">
-            {saved.map(q => (
-              <li key={q.id} className="bg-bg-panel border border-card-border rounded-xl p-4 flex items-start gap-3">
-                <div className="flex-1">
-                  <p className="font-serif text-[1.15rem] leading-snug text-text-main">{q.text}</p>
-                  <span className="text-[0.75rem] text-accent">{q.displayCategory}</span>
-                </div>
-                <button onClick={() => toggleSave(q)} aria-label={`Remove: ${q.text}`} className="text-text-dim hover:text-rose transition-colors p-2 -m-1"><X size={16} /></button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <section className={`w-full mt-10 docked:block docked:mt-0 docked:col-start-3 docked:row-start-2 ${saved.length ? "" : "hidden"}`}>
+        <h2 className="text-[0.95rem] text-text-muted mb-3">Saved cards</h2>
+        {!saved.length && <p className="text-[0.95rem] text-text-dim">Press Save on a card to keep it here.</p>}
+        <ul className="flex flex-col gap-2 docked:max-h-[54dvh] docked:overflow-y-auto">
+          {saved.map(q => (
+            <li key={q.id} className="bg-bg-panel border border-card-border rounded-xl p-4 flex items-start gap-3">
+              <div className="flex-1">
+                <p className="font-serif text-[1.15rem] leading-snug text-text-main">{q.text}</p>
+                <span className="text-[0.75rem] text-accent">{q.displayCategory}</span>
+              </div>
+              <button onClick={() => toggleSave(q)} aria-label={`Remove: ${q.text}`} className="text-text-dim hover:text-rose transition-colors p-2 -m-1"><X size={16} /></button>
+            </li>
+          ))}
+        </ul>
+      </section>
     </main>
   );
 
   // ── WAITING FOR PLAYER 2 ────────────────────────────────────────
   if (!gameStarted && onlineRoomId && isHost) return (
-    <main className="flex flex-col items-center justify-center min-h-dvh px-5 py-20 relative z-10 w-full max-w-[460px] mx-auto text-center">
+    <main className="flex flex-col items-center justify-center min-h-dvh px-5 py-20 relative z-10 w-full max-w-[calc(460rem/17)] mx-auto text-center">
       <button onClick={resetGame} aria-label="Close this room" className={`${corner} left-2`}><ArrowLeft size={22} /></button>
       <h1 className="font-serif text-[2.2rem] leading-tight font-light text-text-main mb-2">Your deck is ready</h1>
       <p className="text-text-muted mb-8">Send the link. The game starts when your partner joins.</p>
@@ -454,7 +457,9 @@ function Home() {
   // ── GAME ────────────────────────────────────────────────────────
   return (
     <>
-      <main className={`relative z-10 w-full overflow-x-clip max-w-[460px] short:max-w-[820px] px-5 pt-7 pb-12 flex flex-col items-center min-h-dvh mx-auto transition-[right] duration-300 motion-reduce:transition-none right-0 ${chatOpen ? "docked:right-48" : ""}`}>
+      {/* On wide screens the padding leaves room for the chat, which is fixed to the right */}
+      <div className={`relative z-10 w-full docked:max-w-[calc(1400rem/17)] docked:mx-auto transition-[padding] duration-300 motion-reduce:transition-none ${onlineRoomId && chatOpen ? "docked:pr-[23.25rem]" : ""}`}>
+      <main className="relative w-full overflow-x-clip max-w-[calc(460rem/17)] short:max-w-[820px] docked:max-w-none px-5 pt-7 pb-12 docked:pb-7 flex flex-col items-center min-h-dvh mx-auto">
         <div className="heat-glow -z-10" style={{ "--heat": gameQ ? heatOf(gameQ) : "var(--heat-2)" } as React.CSSProperties} />
         {!ended && <button onClick={leaveGame} aria-label="Leave game" className={`${corner} left-2`}><ArrowLeft size={22} /></button>}
         {onlineRoomId && (
@@ -468,12 +473,12 @@ function Home() {
         <h1 className="text-[1.2rem] font-extrabold tracking-[0.1em] uppercase brand-gradient-text h-11 flex items-center mb-5">{isTruthOrDare ? "Truth or Dare" : "Between Us"}</h1>
 
         {ended ? (
-          <motion.section initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-[360px] my-auto py-6 text-center">
+          <motion.section initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-(--card-w) my-auto py-6 docked:py-0 text-center">
             <div role="status">
               <h2 className="font-serif text-[2.2rem] leading-tight font-light text-text-main text-balance mb-2">That was the two of you</h2>
-              <p className="text-text-muted mb-8">{totalDone === 1 ? "1 card" : `${totalDone} cards`} {isTruthOrDare ? "done" : "answered"} together.</p>
+              <p className="text-text-muted mb-8 docked:mb-5">{totalDone === 1 ? "1 card" : `${totalDone} cards`} {isTruthOrDare ? "done" : "answered"} together.</p>
             </div>
-            <dl className="grid grid-cols-2 gap-3 mb-8">
+            <dl className="grid grid-cols-2 gap-3 mb-8 docked:mb-5">
               {([p1Label, p2Label]).map((name, i) => (
                 <div key={i} className={`min-w-0 rounded-2xl border px-4 py-6 ${i === 0 ? "bg-p1/15 border-p1/50 text-p1" : "bg-p2/15 border-p2/50 text-p2"}`}>
                   <dt className="truncate text-[0.95rem]">{name}</dt>
@@ -488,10 +493,10 @@ function Home() {
               <button onClick={() => { resetGame(); goTo("splash"); }} className={`${pill} ${quiet}`}>Go home</button>
             </div>
           </motion.section>
-        ) : <div className="w-full flex flex-col items-center gap-6 short:flex-row short:justify-center short:gap-10">
-          <div className="w-full max-w-[360px] flex flex-col items-center">
+        ) : <div className={`w-full flex flex-col items-center gap-6 short:flex-row short:justify-center short:gap-10 docked:my-auto docked:grid docked:justify-center docked:gap-y-4 docked:gap-x-[clamp(1.5rem,4vw,4.5rem)] docked:grid-rows-[auto_auto_minmax(3rem,auto)] ${onlineRoomId ? "docked:grid-cols-[minmax(0,13rem)_minmax(0,var(--card-w))]" : "docked:grid-cols-[minmax(0,15rem)_minmax(0,var(--card-w))_minmax(0,15rem)]"}`}>
+          <div className="w-full max-w-(--card-w) flex flex-col items-center docked:col-start-2 docked:row-start-1">
             {choosing ? (
-              <motion.div key={histPos} initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} className="w-full text-center flex flex-col justify-center min-h-[clamp(300px,54dvh,500px)]">
+              <motion.div key={histPos} initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} className="w-full text-center flex flex-col justify-center min-h-[clamp(300px,54dvh,calc(500rem/17))]">
                 <p className="font-serif text-[1.9rem] leading-tight text-text-main mb-7" aria-live="polite">
                   {isMyTurn ? `${active}, truth or dare?` : `${active} is choosing…`}
                 </p>
@@ -499,7 +504,7 @@ function Home() {
                   {(["truth", "dare"] as const).map(pick => (
                     <button key={pick} onClick={() => choose(pick)} disabled={!isMyTurn}
                       style={{ "--heat": pick === "truth" ? "var(--heat-1)" : "var(--heat-5)" } as React.CSSProperties}
-                      className={`card-face card-pattern !relative !inset-auto h-[clamp(170px,32dvh,250px)] items-center justify-center gap-2 transition-transform duration-300 enabled:hover:-translate-y-2 enabled:active:scale-95 disabled:opacity-50 ${pick === "truth" ? "-rotate-3" : "rotate-3"}`}>
+                      className={`card-face card-pattern !relative !inset-auto h-[clamp(170px,32dvh,calc(250rem/17))] items-center justify-center gap-2 transition-transform duration-300 enabled:hover:-translate-y-2 enabled:active:scale-95 disabled:opacity-50 ${pick === "truth" ? "-rotate-3" : "rotate-3"}`}>
                       <span className="font-serif text-[2rem] heat-text capitalize">{pick}</span>
                       <span className="text-[0.85rem] text-text-muted">{pick === "truth" ? "Say it" : "Do it"}</span>
                     </button>
@@ -511,15 +516,15 @@ function Home() {
               : <p className="text-text-muted py-20">This card is missing. Leave the game and start a new one.</p>}
           </div>
 
-          <div className="w-full max-w-[360px] flex flex-col gap-4">
-            <p className="min-h-[2.6em] flex items-center justify-center text-center text-[0.95rem] text-text-muted text-balance" aria-live="polite">
+          <div className="w-full max-w-(--card-w) flex flex-col gap-4 docked:contents">
+            <p className="docked:col-start-2 docked:row-start-2 docked:mt-3 min-h-[2.6em] flex items-center justify-center text-center text-[0.95rem] text-text-muted text-balance" aria-live="polite">
               {choosing || !gameQ ? "" : !flipped ? `${active}, this one is yours.`
                 : gameQ.displayCategory === "DARE" ? `${other} decides if it counts.`
                 : TWISTS[histPos % TWISTS.length](active, other)}
             </p>
 
             {gameQ && (
-              <div className="flex gap-2">
+              <div className="flex gap-2 docked:col-start-2 docked:row-start-3">
                 {!isTruthOrDare && (
                   <button onClick={prevGame} disabled={histPos <= 0 || !isMyTurn} aria-label="Previous card" className={`${pill} ${quiet}`}><ArrowLeft size={16} /></button>
                 )}
@@ -532,26 +537,29 @@ function Home() {
             )}
 
             {/* Whose turn it is, with each player's score. Tap a name to hand over the turn. */}
-            <div className="grid grid-cols-2 gap-2">
+            <div className={`grid grid-cols-2 gap-2 ${onlineRoomId ? "docked:col-start-1 docked:row-start-1 docked:self-center docked:grid-cols-1 docked:gap-4" : "docked:contents"}`}>
               {([1, 2] as const).map(p => (
                 <button key={p} aria-pressed={player === p} disabled={!isMyTurn} onClick={() => play({ player: p })}
-                  className={`min-w-0 flex items-center justify-between gap-2 rounded-xl border px-4 py-3 transition-colors ${player === p ? p === 1 ? "bg-p1/15 border-p1/50 text-p1" : "bg-p2/15 border-p2/50 text-p2" : "bg-bg-panel border-card-border text-text-dim"}`}>
-                  <span className="truncate text-[0.95rem]">{p === 1 ? p1Label : p2Label}</span>
-                  <span className="font-bold text-[1.1rem]">{done[p - 1]}</span>
+                  className={`min-w-0 flex items-center justify-between gap-2 rounded-xl border px-4 py-3 transition-colors docked:flex-col docked:gap-1 docked:rounded-2xl ${onlineRoomId ? "docked:py-2" : `docked:py-6 docked:row-start-1 docked:self-center ${p === 1 ? "docked:col-start-1" : "docked:col-start-3"}`} ${player === p ? p === 1 ? "bg-p1/15 border-p1/50 text-p1" : "bg-p2/15 border-p2/50 text-p2" : "bg-bg-panel border-card-border text-text-dim"}`}>
+                  <span className="truncate max-w-full text-[0.95rem]">{p === 1 ? p1Label : p2Label}</span>
+                  <span className="font-bold text-[1.1rem] docked:text-[2.4rem] docked:leading-none docked:font-semibold">{done[p - 1]}</span>
+                  <span className="hidden docked:block text-[0.85rem] text-text-muted">{isTruthOrDare ? "done" : "answered"}, {passed[p - 1]} {passedWord}</span>
+                  <span className="hidden docked:block mt-2 text-[0.85rem]">{player === p ? "Playing now" : "Up next"}</span>
                 </button>
               ))}
             </div>
-            <p className="text-center text-[0.8rem] text-text-dim">{totalDone} {isTruthOrDare ? "done" : "answered"}, {passed[0] + passed[1]} {passedWord}</p>
-            <button onClick={endGame} className="self-center text-[0.85rem] text-text-muted hover:text-text-main underline underline-offset-4 px-4 py-2 transition-colors">End game</button>
+            <p className="docked:hidden text-center text-[0.8rem] text-text-dim">{totalDone} {isTruthOrDare ? "done" : "answered"}, {passed[0] + passed[1]} {passedWord}</p>
+            <button onClick={endGame} className={`self-center text-[0.85rem] text-text-muted hover:text-text-main underline underline-offset-4 px-4 py-2 transition-colors docked:absolute docked:top-7 ${onlineRoomId ? "docked:right-16" : "docked:right-3"}`}>End game</button>
           </div>
         </div>}
       </main>
+      </div>
 
       <AnimatePresence>
         {preview && (
           <motion.button key={preview.id} onClick={openChat}
             initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
-            className="fixed z-30 top-20 inset-x-5 mx-auto max-w-[360px] rounded-2xl border border-accent/40 bg-bg-elevated px-4 py-3 text-left shadow-lg">
+            className="fixed z-30 top-20 inset-x-5 mx-auto max-w-(--card-w) rounded-2xl border border-accent/40 bg-bg-elevated px-4 py-3 text-left shadow-lg">
             <span role="status">
               <span className="block truncate text-[0.8rem] text-accent-alt">{preview.senderName}</span>
               <span className="block line-clamp-2 [overflow-wrap:anywhere] text-[0.95rem] text-text-main">{preview.text}</span>
