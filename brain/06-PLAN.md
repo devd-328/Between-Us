@@ -53,6 +53,9 @@
   - [ ] Try a call with headphones and one in two separate rooms
   - [ ] Owner sends an invite on a real iPhone and Android phone, and checks the picture, the share menu and that the screen stays on
   - [ ] Owner reads the changed parts of the privacy policy
+- [ ] **18. Install button for phones.** Built 2026-12-25. Android opens Chrome's install prompt, iPhones and iPads show the Share menu steps.
+  - [ ] Merge. The database rules did not change
+  - [ ] Owner installs it on a real iPhone and Android phone, and checks the icon, the full screen and a voice call
 
 ## After that
 

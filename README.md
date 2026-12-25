@@ -115,7 +115,7 @@ CONTACT_EMAIL=
 <br />
 
 ```bash
-node --test questions.test.mjs kept-game.test.mjs feedback-email.test.mjs chat-file.test.mjs chat-crypto.test.mjs
+node --test questions.test.mjs kept-game.test.mjs install.test.mjs feedback-email.test.mjs chat-file.test.mjs chat-crypto.test.mjs
 ```
 
 The database rules have their own tests, which run in a local emulator and need Java 21 or later:

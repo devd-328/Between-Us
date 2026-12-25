@@ -21,6 +21,8 @@ Installed versions: Next.js 16.5.3 (App Router, React Compiler on), React 19.2.4
 | `src/lib/chatCrypto.ts` | Makes the secret in the invite link, works out the room code from it, and locks and unlocks chat messages. Tested by `chat-crypto.test.mjs` |
 | `src/lib/chatFile.ts` | Writes the chat as a text file, then opens the share menu on phones or downloads it. Tested by `chat-file.test.mjs` |
 | `src/lib/keptGame.ts` | Keeps the open game on the device for 7 days after it was last open. Tested by `kept-game.test.mjs` |
+| `src/lib/install.ts` | Knows whether the phone can install the game: catches Chrome's install event on Android, recognises iPhones and iPads. Loaded on every page by `src/instrumentation-client.ts`, because Chrome sends the event only once. Tested by `install.test.mjs` |
+| `src/components/InstallButton.tsx` | The "Install app" button on the landing page. Shows nothing where the game cannot be installed |
 | `src/hooks/useWakeLock.ts` | Keeps the screen on during a game |
 | `src/lib/contact.ts` | The owner's public contact links |
 | `src/app/layout.tsx` | Fonts and page metadata, with the site address used in link previews |
