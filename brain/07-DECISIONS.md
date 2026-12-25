@@ -4,6 +4,8 @@ Newest first. Add the date, the decision and the reason.
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-25 | [CONFIRMED] An install button for phones, without offline play | The owner chose. Offline play is a bigger change and can leave players on an old version |
+| 2026-12-25 | The button is on the landing page only, and computers do not get it | The owner asked about phones |
 | 2026-12-25 | [CONFIRMED] Each player has one place in the call, and a headphones tip shows during calls | The owner heard a lot of echo with both devices in one room. The browser cannot remove that echo, but a player in two tabs also heard themselves |
 | 2026-12-25 | [CONFIRMED] The open game, with the chat key, stays on the phone after the tab closes | The owner chose all seven phone improvements after hearing the privacy trade-off. Closing the tab lost the game, and locked the host out |
 | 2026-12-25 | [ASSUMED] It is kept for 7 days after it was last open, and removed when the player leaves the game | Long enough to finish a game another day, without keeping a chat key forever |

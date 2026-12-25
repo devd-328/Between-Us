@@ -29,6 +29,7 @@ Statuses: **Works** (seen working in the browser on 2026-12-23), **Bug** (see [0
 | "Is in the call" badge on the card screen | Works at 320px. If a player's browser closes during a call, the badge stays until they come back |
 | Share menu for the invite, on phones | Works with a simulated share menu. Not tried on a real phone |
 | Link preview picture, app icon, home screen | The tags and files are served. Not tried in a real messaging app or on a home screen |
+| Install button on the landing page, phones only | Works with a simulated install event (Android) and a simulated iPhone, at 320px, 375px and on its side (2026-12-25). Not tried on a real phone |
 | Screen stays on during a game | The request is made and released at the right times, with a simulated lock. Not tried on a real phone |
 | Closing the tab: continue the game, host and guest rejoin from the link | Works in Chromium and Safari's engine on the local database (2026-12-25) |
 | Screen sizes | Home and game checked from 320px to 1920px, and a phone on its side |

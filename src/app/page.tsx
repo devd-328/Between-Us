@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Play } from "lucide-react";
+import InstallButton from "@/components/InstallButton";
 import SiteFooter from "@/components/SiteFooter";
 import TryCard from "@/components/TryCard";
 
@@ -33,7 +34,11 @@ export default function LandingPage() {
             <h1 className="font-serif font-light text-[clamp(2.2rem,11.3vw,max(2.6rem,8vw))] md:text-[clamp(2.6rem,min(5.6vw,12.5vh),7rem)] short:text-[2.4rem] leading-[1.02] text-text-main text-balance">Ask what you never get around to asking</h1>
             <p className="mt-5 short:mt-2 max-w-[42ch] text-[1.1rem] md:text-[clamp(1.1rem,1.2vw,1.35rem)] short:text-[1rem] leading-relaxed text-text-muted">Truth or dare and question cards for two people. Play on one phone, or each on your own from anywhere.</p>
             <Link href="/play" className={`${play} mt-8 short:mt-4`}><Play size={20} className="fill-current" aria-hidden /> Play</Link>
-            <p className="mt-5 short:mt-2 text-[0.9rem] text-text-dim">Free, with no sign-up.</p>
+            {/* As tall as the install button, so nothing moves when it appears, except at 320px where it wraps */}
+            <div className="mt-3 short:mt-1 min-h-[2.7rem] flex flex-wrap items-center gap-x-5 gap-y-2">
+              <p className="text-[0.9rem] text-text-dim">Free, with no sign-up.</p>
+              <InstallButton />
+            </div>
           </div>
           <div className="flex justify-center"><TryCard /></div>
         </section>
