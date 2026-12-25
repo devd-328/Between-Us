@@ -151,6 +151,6 @@ See the [open issues](https://github.com/devd-328/Between-Us/issues), or [send a
 <div align="center">
 <br />
 
-Made by [Dev Das](https://devdas.tech) with ❤️ for GatherPK
+Made by [Dev Das](https://devdas.tech)
 
 </div>
