@@ -49,7 +49,8 @@
   - [ ] Owner tries an invite link on two real phones, sent through the apps players use
 - [ ] **17. Better on phones.** Built 2026-12-25: share menu for invites, link preview and app icon, screen kept on, games and saved cards kept after the tab closes, calmer stars, voice library loaded on tap, call badge on the card screen.
   - [x] Merge (pull request 26). The database rules did not change
-  - [ ] Merge the echo fix, branch `call-echo`, then try a call with headphones and one in two separate rooms
+  - [x] Merge the echo fix (pull request 27)
+  - [ ] Try a call with headphones and one in two separate rooms
   - [ ] Owner sends an invite on a real iPhone and Android phone, and checks the picture, the share menu and that the screen stays on
   - [ ] Owner reads the changed parts of the privacy policy
 
