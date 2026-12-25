@@ -9,12 +9,14 @@ import FlipCard, { heatOf } from "@/components/FlipCard";
 import GameSetup, { DECK_BESIDE, DeckCard, type GameType, type PlayMode } from "@/components/GameSetup";
 import ChatOverlay from "@/components/ChatOverlay";
 import { DELETED, deleteChat, useChat } from "@/hooks/useChat";
+import { useWakeLock } from "@/hooks/useWakeLock";
 import { newSecret, roomCodeOf, secretIn } from "@/lib/chatCrypto";
 import { chatText, saveText } from "@/lib/chatFile";
+import { forgetGame, keepGame, keptGame } from "@/lib/keptGame";
 import { CARD_BY_ID, CHOOSE, END, QUESTIONS, cardId, cardPlayer, drawCard, questionPool, readScores, shuffle, truthOrDarePool, withResult, type Level, type Question } from "@/lib/questions";
 import { db } from "@/lib/firebase";
 import { doc, setDoc, updateDoc, onSnapshot, getDoc } from "firebase/firestore";
-import { ArrowLeft, Download, Share2, Bookmark, BookmarkCheck, Layers, Users, Flame, SkipForward, MessageCircle, X } from "lucide-react";
+import { ArrowLeft, Download, Share2, Bookmark, BookmarkCheck, Layers, Users, Flame, SkipForward, MessageCircle, Phone, X } from "lucide-react";
 
 const FILTERS = ["ALL", "FUN", "WHAT IF", "DEEP", "US", "LATE NIGHT"];
 
@@ -45,6 +47,9 @@ const corner = "absolute top-6 z-20 text-text-dim hover:text-text-main transitio
 // Wide screens keep the chat beside the card. Same query as the docked variant in globals.css
 const DOCKED = "(min-width: 1024px) and (min-height: 521px)";
 const isDocked = () => window.matchMedia(DOCKED).matches;
+
+// Phones get their share menu for the invite. Computers have one too, but copying is quicker there
+const canShare = () => window.matchMedia("(pointer: coarse)").matches && !!navigator.share;
 
 export default function Game() {
   return (
@@ -87,26 +92,28 @@ function Home() {
   const [secret, setSecret] = useState<string | null>(null); // always set together with the room
   const [isHost, setIsHost] = useState(true);
   const [chatOpen, setChatOpen] = useState(false);
+  const [voice, setVoice] = useState({ p1: false, p2: false }); // who is in the call
   const [deleteFailed, setDeleteFailed] = useState(false);
   // The question on screen. A game type means: leave the open game and start this one
   const [asking, setAsking] = useState<"leave" | "delete" | GameType | null>(null);
 
 
-  // ── Restore from sessionStorage on first client render ──
+  // ── Restore on first client render: this tab's game after a refresh, or the one kept from a closed tab ──
   /* eslint-disable react-hooks/set-state-in-effect -- must run after hydration, the server has no sessionStorage or shuffle */
   useEffect(() => {
     setDeck(shuffle(QUESTIONS));
     const room = new URLSearchParams(window.location.search).get("room");
     try {
-      const s = JSON.parse(sessionStorage.getItem("bu_state2") ?? "{}");
-      if (s.saved) setSaved(s.saved);
-      // Names belong to one game. A guest who reopens the invite needs the same name to rejoin.
+      setSaved(JSON.parse(localStorage.getItem("bu_saved") ?? "[]"));
+      const tab = JSON.parse(sessionStorage.getItem("bu_state2") ?? "null");
+      const s = tab ?? keptGame() ?? {};
+      // Names belong to one game. A player who reopens the invite needs the same name to rejoin.
       const running = s.gameStarted || s.onlineRoomId;
-      if (s.myName && (running || room)) setMyName(s.myName);
+      if (s.myName && (room ? tab || (s.gameStarted && s.onlineRoomId === room) : running)) setMyName(s.myName);
       // An invite link always wins over the game this tab was in
       // A room without a secret is from before the chat was encrypted
       if (s.mode && !room && (!s.onlineRoomId || s.secret)) {
-        setMode(s.mode);
+        if (tab) setMode(s.mode); // a new tab starts on the menu, which offers to continue
         if (running) { setP1(s.p1); setP2(s.p2); }
         setGameType(s.gameType);
         setGameStarted(s.gameStarted);
@@ -118,7 +125,7 @@ function Home() {
         setOnlineRoomId(s.onlineRoomId);
         setSecret(s.secret);
         setIsHost(s.isHost);
-        setChatOpen(s.mode === "game" && isDocked());
+        setChatOpen(tab?.mode === "game" && isDocked());
       }
     } catch { /* ignore private/incognito */ }
     if (room) {
@@ -130,13 +137,17 @@ function Home() {
   }, []);
   /* eslint-enable react-hooks/set-state-in-effect */
 
-  // ── Persist to sessionStorage, but never before the restore above has run ──
+  // ── Persist, but never before the restore above has run ──
   useEffect(() => {
     if (!restored) return;
-    try {
-      sessionStorage.setItem("bu_state2", JSON.stringify({ mode, saved, myName, p1, p2, gameType, gameStarted, player, playMode, level, history, histPos, onlineRoomId, secret, isHost }));
-    } catch {}
-  }, [restored, mode, saved, myName, p1, p2, gameType, gameStarted, player, playMode, level, history, histPos, onlineRoomId, secret, isHost]);
+    try { localStorage.setItem("bu_saved", JSON.stringify(saved)); } catch { /* private window */ }
+  }, [restored, saved]);
+  useEffect(() => {
+    if (!restored) return;
+    const state = { mode, myName, p1, p2, gameType, gameStarted, player, playMode, level, history, histPos, onlineRoomId, secret, isHost };
+    try { sessionStorage.setItem("bu_state2", JSON.stringify(state)); } catch { /* private window */ }
+    if (gameStarted || onlineRoomId) keepGame(state);
+  }, [restored, mode, myName, p1, p2, gameType, gameStarted, player, playMode, level, history, histPos, onlineRoomId, secret, isHost]);
 
   // ── The phone's Back button goes to the previous screen instead of leaving the site ──
   useEffect(() => {
@@ -174,6 +185,7 @@ function Home() {
         setHistPos(data.histPos ?? -1);
         setFlipped(data.flipped || false);
         setPlayer(data.player || 1);
+        setVoice({ p1: !!data.v1, p2: !!data.v2 });
         if (data.intensityPref) setLevel(data.intensityPref);
       }
     });
@@ -195,6 +207,8 @@ function Home() {
   const totalDone = done[0] + done[1];
   const passedWord = isTruthOrDare ? "passed" : "skipped";
   const { messages, unreadCount, preview } = useChat(onlineRoomId, secret, isHost ? p1Label : p2Label, chatOpen);
+  const [inVoice, otherInVoice] = isHost ? [voice.p1, voice.p2] : [voice.p2, voice.p1];
+  useWakeLock(mode === "game" && gameStarted && !ended);
   const hasChat = !!onlineRoomId && messages.some(m => m.text !== DELETED);
   const chatButton = useRef<HTMLButtonElement>(null);
   const [active, other] = player === 1 ? [p1Label, p2Label] : [p2Label, p1Label];
@@ -245,6 +259,7 @@ function Home() {
   const clearNames = () => { setP1(""); setP2(""); setMyName(""); };
 
   const resetGame = () => {
+    forgetGame();
     clearNames();
     setGameStarted(false);
     setOnlineRoomId(null);
@@ -283,6 +298,14 @@ function Home() {
   };
 
   const invite = async (link: string) => {
+    if (canShare()) {
+      try {
+        return await navigator.share({ title: "Between Us", url: link });
+      } catch (e) {
+        if (e instanceof Error && e.name === "AbortError") return; // they closed the menu
+        console.error(e);
+      }
+    }
     try {
       await navigator.clipboard.writeText(link);
       setInviteText("Link copied!");
@@ -336,15 +359,17 @@ function Home() {
       const roomId = await roomCodeOf(roomSecret);
       const roomRef = doc(db, "rooms", roomId);
       const room = (await getDoc(roomRef)).data();
+      const host = room?.p1 === name;
       if (!room) {
         setRoomError("Room not found. Ask your partner for a new link.");
-      } else if (room.p1 === name) {
+      } else if (host && !room.p2) {
         setRoomError("The host already uses that name. Please pick another."); // chat tells players apart by name
-      } else if (room.p2 && room.p2 !== name) {
+      } else if (!host && room.p2 && room.p2 !== name) {
         setRoomError("This room is full. To rejoin, use the same name as before.");
       } else {
-        await updateDoc(roomRef, { p2: name });
-        enterRoom(roomId, roomSecret, false);
+        // Once both seats are taken, the host's name can only be the host coming back
+        if (!host) await updateDoc(roomRef, { p2: name });
+        enterRoom(roomId, roomSecret, host);
       }
     } catch (e) {
       console.error(e);
@@ -475,7 +500,7 @@ function Home() {
         <div className="w-full bg-bg-panel border border-card-border rounded-2xl p-7">
           <p className="text-[0.85rem] text-text-muted mb-2">Invite link</p>
           <p className="font-mono text-[0.95rem] leading-relaxed break-all select-all text-accent-alt mb-6">{link}</p>
-          <button onClick={() => invite(link)} className={`${pill} ${main} w-full`}><Share2 size={16} /> {inviteText === "Invite" ? "Copy invite link" : inviteText}</button>
+          <button onClick={() => invite(link)} className={`${pill} ${main} w-full`}><Share2 size={16} /> {inviteText !== "Invite" ? inviteText : canShare() ? "Send invite link" : "Copy invite link"}</button>
         </div>
         <p className="mt-6 text-[0.85rem] text-text-dim animate-pulse">Waiting for your partner…</p>
       </div>
@@ -510,6 +535,15 @@ function Home() {
           </button>
         )}
         <h1 className="text-[1.2rem] font-extrabold tracking-[0.1em] uppercase brand-gradient-text h-11 flex items-center mb-5">{isTruthOrDare ? "Truth or Dare" : "Between Us"}</h1>
+        {onlineRoomId && otherInVoice && !inVoice && !chatOpen && (
+          <div role="status" className="max-w-full mb-5">
+            <button onClick={openChat} className="max-w-full flex items-center gap-2 rounded-full border border-green-500/40 bg-green-500/15 px-4 py-2.5 text-[0.85rem] text-green-400">
+              <Phone size={16} className="shrink-0" />
+              <span className="truncate">{isHost ? p2Label : p1Label}</span>
+              <span className="shrink-0 -ml-1">is in the call. Join in chat</span>
+            </button>
+          </div>
+        )}
 
         {ended ? (
           <motion.section initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-(--card-w) my-auto py-6 docked:py-0 text-center">
@@ -627,6 +661,7 @@ function Home() {
           otherPlayerName={isHost ? p2Label : p1Label}
           question={gameQ && flipped ? gameQ.text : undefined}
           playerRole={isHost ? "p1" : "p2"}
+          otherInVoice={otherInVoice}
           messages={messages}
           isOpen={chatOpen}
           onClose={closeChat}

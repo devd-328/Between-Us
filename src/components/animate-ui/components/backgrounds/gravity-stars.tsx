@@ -287,12 +287,18 @@ function GravityStarsBackground({
   const animate = React.useCallback(() => {
     const ctx = canvasRef.current?.getContext('2d');
     if (!ctx) return;
-    const frame = () => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return drawStars(ctx);
+    // 30 pictures a second on every screen, to save battery. Two steps each keep the speed of 60.
+    let last = 0;
+    const frame = (now: number) => {
+      animRef.current = requestAnimationFrame(frame);
+      if (now - last < 32) return;
+      last = now;
+      updateStars();
       updateStars();
       drawStars(ctx);
-      animRef.current = requestAnimationFrame(frame);
     };
-    frame();
+    animRef.current = requestAnimationFrame(frame);
   }, [updateStars, drawStars]);
 
   React.useEffect(() => {
@@ -303,12 +309,7 @@ function GravityStarsBackground({
         ? new ResizeObserver(resizeCanvas)
         : null;
     if (container && ro) ro.observe(container);
-    const onResize = () => resizeCanvas();
-    window.addEventListener('resize', onResize);
-    return () => {
-      window.removeEventListener('resize', onResize);
-      if (ro && container) ro.disconnect();
-    };
+    return () => ro?.disconnect();
   }, [resizeCanvas]);
 
   React.useEffect(() => {

@@ -20,15 +20,19 @@ Installed versions: Next.js 16.5.3 (App Router, React Compiler on), React 19.2.4
 | `src/lib/feedbackEmail.ts` | The design of that email, and the ready-written reply its button opens. Tested by `feedback-email.test.mjs` |
 | `src/lib/chatCrypto.ts` | Makes the secret in the invite link, works out the room code from it, and locks and unlocks chat messages. Tested by `chat-crypto.test.mjs` |
 | `src/lib/chatFile.ts` | Writes the chat as a text file, then opens the share menu on phones or downloads it. Tested by `chat-file.test.mjs` |
+| `src/lib/keptGame.ts` | Keeps the open game on the device for 7 days after it was last open. Tested by `kept-game.test.mjs` |
+| `src/hooks/useWakeLock.ts` | Keeps the screen on during a game |
 | `src/lib/contact.ts` | The owner's public contact links |
-| `src/app/layout.tsx` | Fonts and page metadata |
+| `src/app/layout.tsx` | Fonts and page metadata, with the site address used in link previews |
+| `src/app/icon.svg`, `apple-icon.png`, `opengraph-image.jpg`, `manifest.ts`, and `public/icon-*.png` | App icon, link preview picture and home screen details. The PNGs are made from `icon.svg` |
 | `src/app/globals.css` | Colour tokens and brand styles |
 | `src/app/api/token/route.ts` | Makes a 1-hour Agora voice token for a room |
 | `src/components/FlipCard.tsx` | The card, used everywhere. Its flip and glow are CSS in `globals.css` |
 | `src/components/GameSetup.tsx` | Setup form for both games |
 | `src/components/Dialog.tsx` | Every question or notice that stops the player. Built on the browser's own `<dialog>` element |
 | `src/components/ChatOverlay.tsx` | Chat panel, and the home of the voice buttons |
-| `src/components/VoiceControls.tsx` | Joins, leaves and mutes the voice call |
+| `src/components/VoiceControls.tsx` | The call button. Loads `VoiceCall.tsx` on the first tap |
+| `src/components/VoiceCall.tsx` | The call itself: microphone, mute, hang up. The only file that may import Agora, because it is large |
 | `src/components/LottieBackground.tsx` | Starfield. It does not use Lottie, despite the name |
 | `src/hooks/useChat.ts` | Listens for messages, counts unread, shows the preview, plays the sound |
 | `src/lib/questions.ts` | Builds the cards from the deck, picks the next card, shuffle. Tested by `questions.test.mjs` |
@@ -89,15 +93,17 @@ Nothing is deleted automatically. Players can delete a chat, and the owner delet
 
 ## Chat encryption
 
-The host's browser makes a random 128-bit secret. It is only in the invite link, after the `#`, which browsers do not send to servers, and in `sessionStorage`. SHA-256 turns it into the room code and, separately, the AES-GCM key. Each message is locked together with its id and sender name, so it cannot be copied to another place or name. Messages that do not open are left out of the chat. The app never sends plain text, and the rules refuse most of it.
+The host's browser makes a random 128-bit secret. It is only in the invite link, after the `#`, which browsers do not send to servers, and in the browser of each player, see below. SHA-256 turns it into the room code and, separately, the AES-GCM key. Each message is locked together with its id and sender name, so it cannot be copied to another place or name. Messages that do not open are left out of the chat. The app never sends plain text, and the rules refuse most of it.
 
 Not encrypted: names, the game, message times and lengths, and voice calls. Encryption needs `https` or `localhost`, so online rooms do not open on a phone through a plain `http` address on the local network.
 
 ## State saved in the browser
 
-`sessionStorage` (one `bu_state2` key) keeps the mode, names, turn, history, scores, saved questions, room code, room secret and role through a refresh. `bu_seen_CODE` keeps how many chat messages were read. Both end when the tab closes. An invite link overrides it.
+`sessionStorage` (one `bu_state2` key) keeps the mode, names, turn, history, room code, room secret and role through a refresh. `bu_seen_CODE` keeps how many chat messages were read. Both end when the tab closes.
 
-Two libraries store things of their own that stay after the tab closes: Agora a random `websdk_ng_install_id` in `localStorage`, as soon as an online room opens, and Firebase a `firebase-heartbeat-database` in IndexedDB. The app sets no cookies.
+`localStorage` keeps the same state under `bu_game`, so a new tab can offer "Continue your game". It is removed when the player leaves the game, and ignored and removed 7 days after it was last open. `bu_saved` keeps saved cards until the player removes them. An invite link overrides the open game, but does not remove it until the player joins.
+
+Two libraries store things of their own that stay after the tab closes: Agora a random `websdk_ng_install_id` in `localStorage`, once a player taps the call button, and Firebase a `firebase-heartbeat-database` in IndexedDB. The app sets no cookies.
 
 ## Environment variables (names only)
 
