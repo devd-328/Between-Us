@@ -4,7 +4,7 @@ import { Phone, Loader2, Users } from "lucide-react";
 import Dialog from "@/components/Dialog";
 import { db } from "@/lib/firebase";
 import { doc, updateDoc } from "firebase/firestore";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import dynamic from "next/dynamic";
 import { motion } from "framer-motion";
 
@@ -20,6 +20,7 @@ export default function VoiceControls({ roomId, playerRole, otherInVoice }: { ro
   const [isStarting, setIsStarting] = useState(false);
   const [failed, setFailed] = useState(false);
   const joined = !!token;
+  const replaced = useRef(false); // in the call from another tab, which now keeps the status in the room
 
   useEffect(() => {
     if (!roomId) return;
@@ -33,10 +34,10 @@ export default function VoiceControls({ roomId, playerRole, otherInVoice }: { ro
       }
     };
 
-    updateVoiceStatus(joined);
+    if (!replaced.current) updateVoiceStatus(joined);
 
     return () => {
-      updateVoiceStatus(false);
+      if (!replaced.current) updateVoiceStatus(false);
     };
   }, [joined, roomId, playerRole]);
 
@@ -52,6 +53,7 @@ export default function VoiceControls({ roomId, playerRole, otherInVoice }: { ro
       const [res] = await Promise.all([fetch(`/api/token?channelName=${roomId}`), loadCall()]);
       const data = await res.json();
       if (!data.token) throw new Error(data.error || "Failed to get token");
+      replaced.current = false;
       setToken(data.token);
     } catch (e) {
       console.error("The call did not start:", e);
@@ -73,7 +75,8 @@ export default function VoiceControls({ roomId, playerRole, otherInVoice }: { ro
       )}
 
       {token ? (
-        <VoiceCall appId={appId} roomId={roomId} token={token} onLeave={() => setToken(null)} />
+        <VoiceCall appId={appId} roomId={roomId} token={token} uid={playerRole === "p1" ? 1 : 2}
+          onLeave={() => setToken(null)} onReplaced={() => { replaced.current = true; setToken(null); }} />
       ) : (
         <motion.button
           whileHover={{ scale: 1.1 }}

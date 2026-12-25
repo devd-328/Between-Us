@@ -5,6 +5,8 @@ import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import AgoraRTC, {
   AgoraRTCProvider,
+  useClientEvent,
+  useRTCClient,
   useLocalMicrophoneTrack,
   useJoin,
   usePublish,
@@ -16,7 +18,9 @@ interface VoiceCallProps {
   appId: string;
   roomId: string;
   token: string;
+  uid: number; // one for each player. The same player joining again replaces their old connection
   onLeave: () => void;
+  onReplaced: () => void;
 }
 
 // The call itself, and the only file that loads the large voice library. VoiceControls shows it after a tap on
@@ -32,11 +36,15 @@ export default function VoiceCall(props: VoiceCallProps) {
   );
 }
 
-function VoiceChannel({ appId, roomId, token, onLeave }: VoiceCallProps) {
+function VoiceChannel({ appId, roomId, token, uid, onLeave, onReplaced }: VoiceCallProps) {
   const [micOn, setMicOn] = useState(true);
   const [speakerOn, setSpeakerOn] = useState(true);
 
-  const { isLoading: isJoining } = useJoin({ appid: appId, channel: roomId, token });
+  const { isLoading: isJoining } = useJoin({ appid: appId, channel: roomId, token, uid });
+  // Joined from another tab or phone. Staying in both would play the player's own voice back to them
+  useClientEvent(useRTCClient(), "connection-state-change", (_state, _before, reason) => {
+    if (reason === "UID_BANNED" || reason === "UID_CONFLICT") onReplaced();
+  });
   const { localMicrophoneTrack, isLoading: isMicLoading } = useLocalMicrophoneTrack();
   usePublish([localMicrophoneTrack]);
 

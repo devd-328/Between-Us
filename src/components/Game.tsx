@@ -661,6 +661,7 @@ function Home() {
           otherPlayerName={isHost ? p2Label : p1Label}
           question={gameQ && flipped ? gameQ.text : undefined}
           playerRole={isHost ? "p1" : "p2"}
+          inVoice={inVoice}
           otherInVoice={otherInVoice}
           messages={messages}
           isOpen={chatOpen}
