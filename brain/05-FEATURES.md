@@ -25,7 +25,7 @@ Statuses: **Works** (seen working in the browser on 2026-12-23), **Bug** (see [0
 | Chat: failed messages come back to the box, Back closes the chat on phones, card usable beside the chat on desktop | Works |
 | Desktop setup and waiting screens | Work in Chromium, Firefox and Safari engines, from 1024x530 to 2560x1300 (2026-12-25) |
 | Desktop layouts: chat open beside the card, player panels, menu cards, Browse columns | Works at 1024, 1536 and 1920px wide in Chromium, with two players on the local database (2026-12-24) |
-| Voice call | Works between two Chromium windows with a fake microphone: both sides hear, it survives closing the chat, and a second call works (2026-12-25). Mute and speaker were not tested. Needs a real call between two phones |
+| Voice call | Works between two Chromium windows with a fake microphone: both sides hear, it survives closing the chat, a second call works, and joining from a second tab moves the call there (2026-12-25). Echo from loudspeakers cannot be tested here. Mute and speaker were not tested. Needs a real call between two phones |
 | "Is in the call" badge on the card screen | Works at 320px. If a player's browser closes during a call, the badge stays until they come back |
 | Share menu for the invite, on phones | Works with a simulated share menu. Not tried on a real phone |
 | Link preview picture, app icon, home screen | The tags and files are served. Not tried in a real messaging app or on a home screen |

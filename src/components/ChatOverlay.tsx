@@ -18,6 +18,7 @@ interface ChatOverlayProps {
   currentPlayerName: string;
   otherPlayerName: string;
   playerRole: "p1" | "p2";
+  inVoice: boolean;
   otherInVoice: boolean;
   messages: ChatMessage[];
   question?: string; // shown above the messages when the chat covers the card
@@ -25,7 +26,7 @@ interface ChatOverlayProps {
   onClose: () => void;
 }
 
-export default function ChatOverlay({ roomId, secret, currentPlayerName, otherPlayerName, playerRole, otherInVoice, messages, question, isOpen, onClose }: ChatOverlayProps) {
+export default function ChatOverlay({ roomId, secret, currentPlayerName, otherPlayerName, playerRole, inVoice, otherInVoice, messages, question, isOpen, onClose }: ChatOverlayProps) {
   const [newMessage, setNewMessage] = useState("");
   const [failed, setFailed] = useState(false);
   const [newBelow, setNewBelow] = useState(false);
@@ -145,6 +146,11 @@ export default function ChatOverlay({ roomId, secret, currentPlayerName, otherPl
             </button>
           </div>
         </div>
+
+        {/* No setting can remove the echo between two devices in one room */}
+        {inVoice && (
+          <p className="shrink-0 px-5 py-2 border-b border-card-border bg-bg-panel text-[0.8rem] text-text-muted">Hear an echo? You both need headphones.</p>
+        )}
 
         {question && (
           <p className="docked:hidden shrink-0 max-h-[30%] overflow-y-auto px-5 py-3 border-b border-card-border bg-bg-elevated font-serif text-[1.15rem] leading-snug text-text-main">{question}</p>
