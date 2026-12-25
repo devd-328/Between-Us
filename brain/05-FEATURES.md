@@ -13,7 +13,7 @@ Statuses: **Works** (seen working in the browser on 2026-12-23), **Bug** (see [0
 | Game menu with a half-hidden question | Works |
 | Browse: random order, flip, next card, back | Works |
 | Browse: category filters | Not tested |
-| Save cards | Not tested. Kept through a refresh, until the tab closes |
+| Save cards | Works. Kept on the device until removed (2026-12-25) |
 | Setup: one device, new room, join room | Works |
 | Truth or Dare, one device and online | Works |
 | Question Cards, one device | Works |
@@ -25,6 +25,11 @@ Statuses: **Works** (seen working in the browser on 2026-12-23), **Bug** (see [0
 | Chat: failed messages come back to the box, Back closes the chat on phones, card usable beside the chat on desktop | Works |
 | Desktop setup and waiting screens | Work in Chromium, Firefox and Safari engines, from 1024x530 to 2560x1300 (2026-12-25) |
 | Desktop layouts: chat open beside the card, player panels, menu cards, Browse columns | Works at 1024, 1536 and 1920px wide in Chromium, with two players on the local database (2026-12-24) |
-| Voice call, mute, speaker | Was silent, fixed 2026-12-23 and not deployed. Needs a real call between two phones. The call should survive closing the chat panel |
+| Voice call | Works between two Chromium windows with a fake microphone: both sides hear, it survives closing the chat, and a second call works (2026-12-25). Mute and speaker were not tested. Needs a real call between two phones |
+| "Is in the call" badge on the card screen | Works at 320px. If a player's browser closes during a call, the badge stays until they come back |
+| Share menu for the invite, on phones | Works with a simulated share menu. Not tried on a real phone |
+| Link preview picture, app icon, home screen | The tags and files are served. Not tried in a real messaging app or on a home screen |
+| Screen stays on during a game | The request is made and released at the right times, with a simulated lock. Not tried on a real phone |
+| Closing the tab: continue the game, host and guest rejoin from the link | Works in Chromium and Safari's engine on the local database (2026-12-25) |
 | Screen sizes | Home and game checked from 320px to 1920px, and a phone on its side |
 | Browsers | Chrome, Firefox and Safari engines, on a PC. No real iPhone or Android phone yet |

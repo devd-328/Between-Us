@@ -4,13 +4,8 @@ import { ArrowDown, X, Send } from "lucide-react";
 import { db } from "@/lib/firebase";
 import { encrypt } from "@/lib/chatCrypto";
 import { collection, doc, serverTimestamp, setDoc } from "firebase/firestore";
-import dynamic from "next/dynamic";
+import VoiceControls from "@/components/VoiceControls";
 import { ChatMessage } from "@/hooks/useChat";
-
-const VoiceControls = dynamic(() => import("./VoiceControls"), {
-  ssr: false,
-  loading: () => <div className="animate-pulse bg-white/10 h-8 w-24 rounded-full" />
-});
 
 const GROUP_GAP = 5 * 60 * 1000;
 const sameGroup = (a?: ChatMessage, b?: ChatMessage) =>
@@ -23,13 +18,14 @@ interface ChatOverlayProps {
   currentPlayerName: string;
   otherPlayerName: string;
   playerRole: "p1" | "p2";
+  otherInVoice: boolean;
   messages: ChatMessage[];
   question?: string; // shown above the messages when the chat covers the card
   isOpen: boolean;
   onClose: () => void;
 }
 
-export default function ChatOverlay({ roomId, secret, currentPlayerName, otherPlayerName, playerRole, messages, question, isOpen, onClose }: ChatOverlayProps) {
+export default function ChatOverlay({ roomId, secret, currentPlayerName, otherPlayerName, playerRole, otherInVoice, messages, question, isOpen, onClose }: ChatOverlayProps) {
   const [newMessage, setNewMessage] = useState("");
   const [failed, setFailed] = useState(false);
   const [newBelow, setNewBelow] = useState(false);
@@ -143,7 +139,7 @@ export default function ChatOverlay({ roomId, secret, currentPlayerName, otherPl
         <div className="pl-5 pr-3 py-3 border-b border-card-border flex items-center justify-between gap-3 bg-bg-panel">
           <h2 className="min-w-0 truncate font-semibold text-[1rem] text-text-main">{otherPlayerName}</h2>
           <div className="flex items-center gap-2 shrink-0">
-            <VoiceControls roomId={roomId} playerRole={playerRole} />
+            <VoiceControls roomId={roomId} playerRole={playerRole} otherInVoice={otherInVoice} />
             <button onClick={onClose} aria-label="Close chat" className="p-3 text-text-muted hover:text-text-main transition-colors rounded-full hover:bg-white/5">
               <X size={20} />
             </button>

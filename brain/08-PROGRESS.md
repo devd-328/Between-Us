@@ -4,6 +4,8 @@
 
 Newest first.
 
+- **2026-12-25:** Built seven phone improvements, see step 17 in the plan. Also fixed two problems found on the way: a host who closed the tab could not get back into their own room, and the voice library reuses a closed microphone, so a second call in the same game would have been silent. The privacy policy says what is now kept on the device. Tested on a local database with separate browsers for each player, in Chromium and Safari's engine, and with one real Agora call using fake microphones. Not merged, and not tried on real phones.
+- **2026-12-25:** For tests with several players in Safari's engine, start one browser per player. In one shared browser, page loads and moves stall.
 - **2026-12-25:** Checked the encrypted chat on the live site with one test room and two browser tabs. Messages arrived both ways, up to the longest one allowed, and the database held only encrypted text. A plain text message was refused, so the new rules are live. "Delete now" cleared the chat for both. The empty test room `VQCRP` is still in the database.
 - **2026-12-25:** Removed the 30-day cleanup: its code, schedule, test and variables, and the promise on the end screen and in the privacy policy. It never ran on the live site. Merged in pull request 24.
 - **2026-12-25:** The chat is now end-to-end encrypted, with the key only in the invite link. Joining needs the whole link. The privacy policy, terms and README say so. Tested with two players on a local database: long and Urdu messages, a refresh, a chat longer than one batch, saving, deleting, damaged links and messages from an outsider. The new policy text was not read by a lawyer. Merged in pull request 24.
@@ -35,6 +37,7 @@ Newest first.
 
 1. **The unused `questions` collection in Firestore still has repeats and blanks.** It has no effect on the app.
 2. **Online scores can differ** if a device misses moves while offline or refreshing.
+3. **The landing page is 1px too wide for a moment on phones** while the card is dealt. Also on the live site before step 17.
 
 ### Housekeeping
 

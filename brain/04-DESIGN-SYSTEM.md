@@ -57,5 +57,5 @@ From 1024px wide and 521px tall, the `docked` variant in `globals.css` replaces 
 
 - Cards are dealt from below. On reveal the card shakes and lights up for 0.65s, then turns in 0.7s.
 - The hidden side is also set to `visibility: hidden`, because Safari's engine showed it early.
-- Background: 90 slow stars that drift towards the mouse.
-- With reduced motion on, cards flip at once and do not slide. The stars still move.
+- Background: 90 slow stars that drift towards the mouse, drawn 30 times a second to save battery.
+- With reduced motion on, cards flip at once and do not slide, and the stars stand still.

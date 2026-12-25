@@ -15,7 +15,7 @@ const SECTIONS = [
   },
   {
     title: "Playing on one device",
-    body: <p>The names, scores and saved cards stay in your browser. They are not sent to me, and your browser clears them when you close the tab.</p>,
+    body: <p>The names, scores and saved cards stay in your browser. They are not sent to me. “What is stored in your browser” below says how long they stay.</p>,
   },
   {
     title: "Playing in an online room",
@@ -41,7 +41,8 @@ const SECTIONS = [
           <li><strong>The invite link opens the chat.</strong> Anyone who has the whole link can read it, including the app you send the link with. Send it only to the person you are playing with.</li>
           <li><strong>The 5-letter room code alone does not.</strong> But someone who has it may be able to see the names and the game, and to delete the chat.</li>
           <li><strong>Some things are not hidden:</strong> your names, the game, who sent each message and when, and roughly how long it is.</li>
-          <li><strong>I cannot recover a chat.</strong> If both of you close the game and lose the link, nobody can open it again.</li>
+          <li><strong>Your phone or computer can open it too.</strong> While a game is open, its key is kept in your browser, so you can come back after closing the tab. If other people use your device, leave the game when you are done.</li>
+          <li><strong>I cannot recover a chat.</strong> If both of you leave the game and lose the link, nobody can open it again.</li>
         </ul>
         <p>The encryption runs in the code this website sends to your browser, so you are trusting me to keep that code honest. No system is perfect, so please do not put passwords, addresses or other private details in the chat.</p>
         <p>Rooms opened before encryption was added, in December 2026, were saved as ordinary text, and stay readable to me until they are deleted.</p>
@@ -67,8 +68,9 @@ const SECTIONS = [
       <>
         <p>Between Us has no accounts, no ads and no visitor analytics, and it does not set cookies of its own. It uses your browser’s storage for:</p>
         <ul>
-          <li><strong>Your current game</strong>, so a refresh does not lose it. This is cleared when you close the tab.</li>
-          <li><strong>Technical records from Google’s Firebase and from Agora</strong>, including a random ID that Agora uses for voice. They are saved when you open an online room, even if you do not join the call, and Firebase’s also when you send feedback. They stay until you clear this site’s data in your browser.</li>
+          <li><strong>Your current game</strong>, so closing the tab does not lose it: the names, the cards and, for an online room, the key that opens the chat. It is removed when you leave the game. If you never do, it can be continued for 7 days after you last opened it, and is removed the next time you open the game after that.</li>
+          <li><strong>The cards you saved</strong>, until you remove them.</li>
+          <li><strong>Technical records from Google’s Firebase</strong>, when you open an online room or send feedback, <strong>and from Agora</strong>, when you join a voice call. Agora’s include a random ID. They stay until you clear this site’s data in your browser.</li>
         </ul>
       </>
     ),

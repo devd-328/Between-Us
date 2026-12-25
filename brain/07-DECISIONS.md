@@ -4,6 +4,10 @@ Newest first. Add the date, the decision and the reason.
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-25 | [CONFIRMED] The open game, with the chat key, stays on the phone after the tab closes | The owner chose all seven phone improvements after hearing the privacy trade-off. Closing the tab lost the game, and locked the host out |
+| 2026-12-25 | [ASSUMED] It is kept for 7 days after it was last open, and removed when the player leaves the game | Long enough to finish a game another day, without keeping a chat key forever |
+| 2026-12-25 | When both seats are taken, joining with the host's name returns the host's seat | Rejoining already works by name for the guest. Before the guest joins, the host's name is still refused |
+| 2026-12-25 | No swipe, vibration or offline mode for now | Less useful than the rest |
 | 2026-12-25 | [CONFIRMED] Rooms and chats are not deleted automatically. This replaces the 30 days below | The owner chose: the chat is encrypted and players can delete it. The cleanup was never set up in Vercel |
 | 2026-12-25 | [CONFIRMED] The chat is end-to-end encrypted, and the owner cannot read it | The owner asked |
 | 2026-12-25 | Rooms are joined with the whole invite link, not the 5-letter code | The code is too short to be a key and is in the database |
