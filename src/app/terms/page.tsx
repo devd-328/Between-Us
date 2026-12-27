@@ -44,6 +44,7 @@ const SECTIONS = [
           <li>do anything illegal</li>
           <li>enter rooms you were not invited to, attack or overload the site, or get around its limits</li>
         </ul>
+        <p>The site can only open a certain number of online rooms each day and calls each month, and it ends long calls. When a limit is reached, you can still play on one device.</p>
         <p>Nobody checks chats or calls. The chat is end-to-end encrypted, so I cannot read it, even after a report. To report something, email <A href={`mailto:${EMAIL}?subject=${encodeURIComponent("Between Us: report")}`}>{EMAIL}</A> with the room code, which comes after “room=” in the invite link, and a screenshot or a saved copy of the messages. If someone is in danger, contact your local emergency services first.</p>
         <p>I may delete rooms or messages, or block access, when these rules are broken.</p>
       </>

@@ -4,6 +4,8 @@
 
 Newest first.
 
+- **2026-12-27:** Added limits: 250 new online games a day, 660 call joins a month, and 15 minutes for each call, each with its own message. Voice tokens were meant to last 1 hour, but the code gave Agora a date instead of a number of seconds, so they lasted far longer. Fixed. All 12 rules tests pass. With 260 rooms created at the same moment and 240 places left, exactly 240 were made. Tested with two players in Chromium on a local database. Not merged, and the rules are not published.
+- **2026-12-27:** Load-tested for 1,000 players at once, on this PC with a local database. 500 online games of 5 cards and 5 chat messages all finished: no errors, no lost moves, moves reached the partner in about 0.5s (95% within 2.1s). 1,000 voice tokens at once also worked. The live site, real Agora calls and Vercel under load were not tested. One game costs about 4 + 2 per card + 1 per message database writes, and 10 + 4 per card + 3 per message reads. On Firestore's free plan (20,000 writes and 50,000 reads a day), 500 games run out at about 12 cards and 12 messages each. In a simulated empty quota, "Create room" waited with no error and moves showed only on the player's own screen. No app code changed.
 - **2026-12-25:** Added an "Install app" button to the landing page, for phones only. The site could already be installed from the browser menu, but nothing said so. Browsers on Android that do not send Chrome's install event, such as Firefox, show no button. On iPhones the installed game has its own storage, and invite links open in the browser, so they must be pasted into the app. Tested in Chromium with a simulated event and a simulated iPhone, not on real phones. Not merged.
 - **2026-12-25:** Rewrote the README around the current site, with seven new screenshots in `docs/`, taken from a copy of the app on a local database. It now covers saving and deleting the chat, continuing a game, and the privacy and terms pages. The rules tests need an empty emulator: a second run on the same one fails, because the sample card already exists. Merged in pull request 28.
 - **2026-12-25:** Looked into echo in voice calls. The owner had both devices in one room, where each microphone hears the other speaker. Echo cancelling and noise reduction were already on, and a normal call plays each voice once. Fixed one real fault: a player who joined from two tabs was in the call twice and heard themselves. Added a headphones tip during calls. Tested with real Agora calls and fake microphones in Chromium, not with real speakers. Merged in pull request 27.
@@ -41,6 +43,7 @@ Newest first.
 1. **The unused `questions` collection in Firestore still has repeats and blanks.** It has no effect on the app.
 2. **Online scores can differ** if a device misses moves while offline or refreshing.
 3. **The landing page is 1px too wide for a moment on phones** while the card is dealt. Also on the live site before step 17.
+4. **When the Firestore daily limit is used up, online games fail without a message.** "Create room" keeps loading, and moves do not reach the partner.
 
 ### Housekeeping
 

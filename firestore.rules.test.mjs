@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { initializeApp, deleteApp } from "firebase/app";
 import {
   getFirestore, connectFirestoreEmulator, setLogLevel, doc, collection, getDoc, getDocs, setDoc, updateDoc,
-  deleteDoc, addDoc, onSnapshot, query, orderBy, serverTimestamp, writeBatch,
+  deleteDoc, addDoc, onSnapshot, query, orderBy, serverTimestamp, writeBatch, increment,
 } from "firebase/firestore";
 import { encrypt } from "./src/lib/chatCrypto.ts";
 
@@ -23,12 +23,29 @@ const room = (extra = {}) => ({
   p1: "Ana", p2: "", history: ["q1"], histPos: 0, flipped: false, player: 1, intensityPref: "random", ...extra,
 });
 const ref = (code) => doc(db, "rooms", code);
+const now = new Date();
+const month = `${now.getUTCFullYear()}-${now.getUTCMonth() + 1}`;
+const games = doc(db, "limits", `games-${month}-${now.getUTCDate()}`);
+const calls = doc(db, "limits", `calls-${month}`);
+const one = { count: increment(1) };
+const create = (code, data = room()) => {
+  const batch = writeBatch(db);
+  batch.set(games, { ...one, room: code }, { merge: true });
+  batch.set(ref(code), data);
+  return batch.commit();
+};
+const setCount = async (target, count) => { // as the owner, see before()
+  const r = await fetch(`http://${emulator}/v1/${target.path.replace("limits", `projects/${project}/databases/(default)/documents/limits`)}?updateMask.fieldPaths=count`, {
+    method: "PATCH", headers: { Authorization: "Bearer owner" }, body: JSON.stringify({ fields: { count: { integerValue: String(count) } } }),
+  });
+  assert(r.ok, await r.text());
+};
 const locked = (text) => encrypt("secret", "id", "Ana", text);
 const hi = await locked("hi");
 const msg = (extra = {}) => ({ text: hi, senderName: "Ana", timestamp: serverTimestamp(), ...extra });
 const say = (code, extra) => addDoc(collection(db, "rooms", code, "messages"), msg(extra));
 const open = async (code, joined = true) => {
-  await setDoc(ref(code), room());
+  await create(code);
   if (joined) await updateDoc(ref(code), { p2: "Ben" });
 };
 const first = (target) => new Promise((ok, fail) => { const stop = onSnapshot(target, (s) => { ok(s); queueMicrotask(() => stop()); }, fail); });
@@ -65,7 +82,7 @@ test("a whole online game works", async () => {
 });
 
 test("every intensity can start a room", () =>
-  Promise.all([1, 2, 3, "random"].map((intensityPref, i) => setDoc(ref(`LEVE${i}`), room({ intensityPref })))));
+  Promise.all([1, 2, 3, "random"].map((intensityPref, i) => create(`LEVE${i}`, room({ intensityPref })))));
 
 test("chat works between the two players", async () => {
   await open("CHAT1");
@@ -78,7 +95,7 @@ test("rooms cannot be listed, deleted or taken over", async () => {
   await open("SAFE1");
   await denied(getDocs(collection(db, "rooms")));
   await denied(deleteDoc(ref("SAFE1")));
-  await denied(setDoc(ref("SAFE1"), room({ p1: "Eve" })));
+  await denied(create("SAFE1", room({ p1: "Eve" })));
   await denied(updateDoc(ref("SAFE1"), { p1: "Eve" }));
   await denied(updateDoc(ref("SAFE1"), { p2: "Eve" }));
   await denied(updateDoc(ref("SAFE1"), { intensityPref: 1 }));
@@ -91,9 +108,9 @@ test("bad room data is rejected", async () => {
     { histPos: -1 }, { history: [1] }, { history: Array(1001).fill("q1") }, { player: 3 }, { flipped: "yes" },
     { intensityPref: 9 }, { v1: "yes" },
   ];
-  await Promise.all(bad.map((b, i) => denied(setDoc(ref(`BAD${String(i).padStart(2, "0")}`), room(b)))));
-  await denied(setDoc(ref("lower"), room()));
-  await denied(setDoc(ref("TOOLONG"), room()));
+  await Promise.all(bad.map((b, i) => denied(create(`BAD${String(i).padStart(2, "0")}`, room(b)))));
+  await denied(create("lower"));
+  await denied(create("TOOLONG"));
   await denied(updateDoc(ref("DATA1"), { junk: 1 }));
   await denied(updateDoc(ref("DATA1"), { histPos: 7 }));
 });
@@ -134,6 +151,33 @@ test("feedback can be sent, but not read or changed", async () => {
   await denied(getDocs(feedback));
   await denied(updateDoc(sent, { message: "edited" }));
   await denied(deleteDoc(sent));
+});
+
+test("online games stop at the daily limit", async () => {
+  await denied(setDoc(ref("FREE1"), room())); // not counted
+  await create("FREE2");
+  await denied(setDoc(ref("FREE3"), room())); // counted for another room
+  await denied(setDoc(games, { ...one, room: "FREE4", junk: 1 }, { merge: true }));
+  await denied(setDoc(games, one, { merge: true }).then(() => setDoc(games, { count: 1, room: "FREE4" })));
+  await setCount(games, 249);
+  await create("LAST1");
+  await denied(create("LATE1"));
+  assert.equal((await getDoc(ref("LATE1"))).exists(), false);
+  await updateDoc(ref("LAST1"), { p2: "Ben" }); // games that are open go on
+  await setCount(games, 0);
+});
+
+test("voice calls stop at the monthly limit", async () => {
+  await setDoc(calls, one, { merge: true });
+  await denied(setDoc(calls, { count: increment(2) }, { merge: true }));
+  await denied(setDoc(calls, { count: 0 }));
+  await denied(deleteDoc(calls));
+  await denied(getDoc(calls));
+  await denied(setDoc(doc(db, "limits", "calls-2020-1"), one, { merge: true }));
+  await setCount(calls, 659);
+  await setDoc(calls, one, { merge: true });
+  await denied(setDoc(calls, one, { merge: true }));
+  await setCount(calls, 0);
 });
 
 test("other collections are closed", async () => {

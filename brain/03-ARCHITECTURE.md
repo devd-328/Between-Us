@@ -28,7 +28,8 @@ Installed versions: Next.js 16.5.3 (App Router, React Compiler on), React 19.2.4
 | `src/app/layout.tsx` | Fonts and page metadata, with the site address used in link previews |
 | `src/app/icon.svg`, `apple-icon.png`, `opengraph-image.jpg`, `manifest.ts`, and `public/icon-*.png` | App icon, link preview picture and home screen details. The PNGs are made from `icon.svg` |
 | `src/app/globals.css` | Colour tokens and brand styles |
-| `src/app/api/token/route.ts` | Makes a 1-hour Agora voice token for a room |
+| `src/app/api/token/route.ts` | Counts the call in `limits`, then makes an Agora voice token that ends the call after 15 minutes |
+| `src/lib/limits.ts` | How long a call can last. The number of games and calls is in `firestore.rules` |
 | `src/components/FlipCard.tsx` | The card, used everywhere. Its flip and glow are CSS in `globals.css` |
 | `src/components/GameSetup.tsx` | Setup form for both games |
 | `src/components/Dialog.tsx` | Every question or notice that stops the player. Built on the browser's own `<dialog>` element |
@@ -82,6 +83,8 @@ Mild shows levels 1 and 2, Spicy shows 3, Deep shows 4 and 5. Truths and dares h
 **`rooms/{CODE}/messages/{id}`**: `text` (encrypted), `senderName`, `timestamp`.
 
 **`feedback/{id}`**: `kind` (`idea`, `problem` or `praise`), `message`, `contact`, `timestamp`. Anyone can add one. Nobody can read them through the app: the owner reads them in the Firebase console.
+
+**`limits/games-YEAR-MONTH-DAY`** and **`limits/calls-YEAR-MONTH`** (UTC, no leading zeros): `count`, and for games `room`, the last room counted. The rules allow 250 new online games a day and 660 call joins a month, one for each player. A room is only created in the same batch that counts it. Nobody can read these through the app. To change a limit, edit the number in `firestore.rules` and publish it. Longer calls also need a lower number: joins x minutes must stay under Agora's 10,000.
 
 Nothing is deleted automatically. Players can delete a chat, and the owner deletes rooms and feedback in the Firebase console.
 

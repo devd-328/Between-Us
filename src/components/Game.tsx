@@ -15,7 +15,8 @@ import { chatText, saveText } from "@/lib/chatFile";
 import { forgetGame, keepGame, keptGame } from "@/lib/keptGame";
 import { CARD_BY_ID, CHOOSE, END, QUESTIONS, cardId, cardPlayer, drawCard, questionPool, readScores, shuffle, truthOrDarePool, withResult, type Level, type Question } from "@/lib/questions";
 import { db } from "@/lib/firebase";
-import { doc, setDoc, updateDoc, onSnapshot, getDoc } from "firebase/firestore";
+import { FirebaseError } from "firebase/app";
+import { doc, updateDoc, onSnapshot, getDoc, increment, writeBatch } from "firebase/firestore";
 import { ArrowLeft, Download, Share2, Bookmark, BookmarkCheck, Layers, Users, Flame, SkipForward, MessageCircle, Phone, X } from "lucide-react";
 
 const FILTERS = ["ALL", "FUN", "WHAT IF", "DEEP", "US", "LATE NIGHT"];
@@ -331,7 +332,11 @@ function Home() {
     try {
       const roomSecret = newSecret();
       const roomId = await roomCodeOf(roomSecret);
-      await setDoc(doc(db, "rooms", roomId), {
+      const now = new Date();
+      const batch = writeBatch(db);
+      // The rules refuse the room when it is not counted, or when today is full
+      batch.set(doc(db, "limits", `games-${now.getUTCFullYear()}-${now.getUTCMonth() + 1}-${now.getUTCDate()}`), { count: increment(1), room: roomId }, { merge: true });
+      batch.set(doc(db, "rooms", roomId), {
         p1: myName.trim(),
         p2: "",
         history: [firstId()],
@@ -340,10 +345,13 @@ function Home() {
         player: 1,
         intensityPref: level
       });
+      await batch.commit();
       enterRoom(roomId, roomSecret, true);
     } catch (e) {
       console.error(e);
-      setRoomError("Could not create the room. Please try again.");
+      setRoomError(e instanceof FirebaseError && e.code === "permission-denied"
+        ? "Today’s online games are all taken. Play on one device, or try again tomorrow."
+        : "Could not create the room. Please try again.");
     } finally {
       setOnlineLoading(false);
     }

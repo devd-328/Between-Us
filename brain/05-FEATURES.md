@@ -26,6 +26,7 @@ Statuses: **Works** (seen working in the browser on 2026-12-23), **Bug** (see [0
 | Desktop setup and waiting screens | Work in Chromium, Firefox and Safari engines, from 1024x530 to 2560x1300 (2026-12-25) |
 | Desktop layouts: chat open beside the card, player panels, menu cards, Browse columns | Works at 1024, 1536 and 1920px wide in Chromium, with two players on the local database (2026-12-24) |
 | Voice call | Works between two Chromium windows with a fake microphone: both sides hear, it survives closing the chat, a second call works, and joining from a second tab moves the call there (2026-12-25). Echo from loudspeakers cannot be tested here. Mute and speaker were not tested. Needs a real call between two phones |
+| Limits: 250 new online games a day, 660 call joins a month, 15 minutes for each call | Work in Chromium on the local database, with real Agora calls and fake microphones (2026-12-27). The call was ended by a 40-second token, not by waiting 15 minutes. Not merged, and the new `firestore.rules` are not published |
 | "Is in the call" badge on the card screen | Works at 320px. If a player's browser closes during a call, the badge stays until they come back |
 | Share menu for the invite, on phones | Works with a simulated share menu. Not tried on a real phone |
 | Link preview picture, app icon, home screen | The tags and files are served. Not tried in a real messaging app or on a home screen |
