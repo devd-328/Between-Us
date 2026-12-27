@@ -5,6 +5,7 @@ import { db } from "@/lib/firebase";
 import { encrypt } from "@/lib/chatCrypto";
 import { collection, doc, serverTimestamp, setDoc } from "firebase/firestore";
 import VoiceControls from "@/components/VoiceControls";
+import { CALL_MINUTES } from "@/lib/limits";
 import { ChatMessage } from "@/hooks/useChat";
 
 const GROUP_GAP = 5 * 60 * 1000;
@@ -149,7 +150,7 @@ export default function ChatOverlay({ roomId, secret, currentPlayerName, otherPl
 
         {/* No setting can remove the echo between two devices in one room */}
         {inVoice && (
-          <p className="shrink-0 px-5 py-2 border-b border-card-border bg-bg-panel text-[0.8rem] text-text-muted">Hear an echo? You both need headphones.</p>
+          <p className="shrink-0 px-5 py-2 border-b border-card-border bg-bg-panel text-[0.8rem] text-text-muted">Calls last up to {CALL_MINUTES} minutes. Hear an echo? You both need headphones.</p>
         )}
 
         {question && (

@@ -4,6 +4,9 @@ Newest first. Add the date, the decision and the reason.
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-27 | [CONFIRMED] Limit online games each day, calls each month and the length of a call, before adding sign-in | The owner chose, after the load test showed the free plans run out |
+| 2026-12-27 | [CONFIRMED] 250 games a day, about 330 calls a month (660 joins), 15 minutes | 250 long games (20 cards, 20 messages) use about 80% of the free Firestore writes. 660 joins of 15 minutes are 9,900 of Agora's 10,000 free minutes |
+| 2026-12-27 | The database rules do the counting | It needs no new service or key, and two players cannot both take the last place |
 | 2026-12-25 | [CONFIRMED] An install button for phones, without offline play | The owner chose. Offline play is a bigger change and can leave players on an old version |
 | 2026-12-25 | The button is on the landing page only, and computers do not get it | The owner asked about phones |
 | 2026-12-25 | [CONFIRMED] Each player has one place in the call, and a headphones tip shows during calls | The owner heard a lot of echo with both devices in one room. The browser cannot remove that echo, but a player in two tabs also heard themselves |

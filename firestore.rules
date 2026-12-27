@@ -12,7 +12,9 @@ service cloud.firestore {
       allow get: if true;
       allow create: if code.matches('^[A-Z0-9]{5}$')
         && request.resource.data.p2 == ''
-        && validRoom(request.resource.data);
+        && validRoom(request.resource.data)
+        // The same batch must count this room in limits, which refuses once today is full
+        && getAfter(/databases/$(database)/documents/limits/$(gamesToday())).data.room == code;
       // p1 and intensityPref never change; p2 can only be filled in once.
       allow update: if request.resource.data.diff(resource.data).affectedKeys()
           .hasOnly(['p2', 'history', 'histPos', 'flipped', 'player', 'v1', 'v2'])
@@ -26,6 +28,27 @@ service cloud.firestore {
         // For the Delete chat button. There is no sign-in, so this is anyone who knows the room code.
         allow delete: if true;
       }
+    }
+
+    // Counts online games each day and voice calls each month, so the free plans do not run out.
+    // Nobody can read them, and each write adds exactly one.
+    match /limits/{id} {
+      allow create, update: if request.resource.data.count == (resource == null ? 0 : resource.data.count) + 1
+        && ((id == gamesToday() && request.resource.data.count <= 250
+            && request.resource.data.keys().hasOnly(['count', 'room'])
+            && request.resource.data.room is string && request.resource.data.room.size() == 5)
+          // One for each player who joins a call: 660 x 15 minutes (CALL_MINUTES) is just under Agora's free 10,000
+          || (id == callsThisMonth() && request.resource.data.count <= 660
+            && request.resource.data.keys().hasOnly(['count'])));
+    }
+
+    // Days and months are in UTC. Game.tsx and api/token/route.ts write the same ids.
+    function gamesToday() {
+      return 'games-' + string(request.time.year()) + '-' + string(request.time.month()) + '-' + string(request.time.day());
+    }
+
+    function callsThisMonth() {
+      return 'calls-' + string(request.time.year()) + '-' + string(request.time.month());
     }
 
     // Anyone can send feedback. Only the owner can read it, in the Firebase console.

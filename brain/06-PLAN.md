@@ -54,8 +54,13 @@
   - [ ] Owner sends an invite on a real iPhone and Android phone, and checks the picture, the share menu and that the screen stays on
   - [ ] Owner reads the changed parts of the privacy policy
 - [ ] **18. Install button for phones.** Built 2026-12-25. Android opens Chrome's install prompt, iPhones and iPads show the Share menu steps.
-  - [ ] Merge. The database rules did not change
+  - [x] Merge (pull request 29). The database rules did not change
   - [ ] Owner installs it on a real iPhone and Android phone, and checks the icon, the full screen and a voice call
+- [ ] **19. Limits on games and calls.** Built 2026-12-27. In this order:
+  - [ ] Owner reads the new `firestore.rules`, and the changed lines in the privacy policy and terms
+  - [ ] Merge, and wait until Vercel has deployed it
+  - [ ] Owner publishes the new `firestore.rules` straight away. Between the deploy and this, new rooms and calls are refused
+  - [ ] Create a room and join a call on the live site
 
 ## After that
 

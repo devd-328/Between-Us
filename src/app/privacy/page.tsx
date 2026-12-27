@@ -29,6 +29,7 @@ const SECTIONS = [
           <li>whether each of you is in the voice call</li>
         </ul>
         <p>I can see everything in this list except what your messages say. I only open rooms in the database to fix a problem, answer a request or a report, or follow the law.</p>
+        <p>The site also counts how many online rooms open each day and how many times players join a call each month, to stay within its limits. The counts hold no names, only the code of the last room.</p>
       </>
     ),
   },

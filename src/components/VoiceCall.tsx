@@ -21,6 +21,7 @@ interface VoiceCallProps {
   uid: number; // one for each player. The same player joining again replaces their old connection
   onLeave: () => void;
   onReplaced: () => void;
+  onTimeUp: () => void;
 }
 
 // The call itself, and the only file that loads the large voice library. VoiceControls shows it after a tap on
@@ -36,15 +37,17 @@ export default function VoiceCall(props: VoiceCallProps) {
   );
 }
 
-function VoiceChannel({ appId, roomId, token, uid, onLeave, onReplaced }: VoiceCallProps) {
+function VoiceChannel({ appId, roomId, token, uid, onLeave, onReplaced, onTimeUp }: VoiceCallProps) {
   const [micOn, setMicOn] = useState(true);
   const [speakerOn, setSpeakerOn] = useState(true);
 
   const { isLoading: isJoining } = useJoin({ appid: appId, channel: roomId, token, uid });
   // Joined from another tab or phone. Staying in both would play the player's own voice back to them
-  useClientEvent(useRTCClient(), "connection-state-change", (_state, _before, reason) => {
+  const client = useRTCClient();
+  useClientEvent(client, "connection-state-change", (_state, _before, reason) => {
     if (reason === "UID_BANNED" || reason === "UID_CONFLICT") onReplaced();
   });
+  useClientEvent(client, "token-privilege-did-expire", onTimeUp);
   const { localMicrophoneTrack, isLoading: isMicLoading } = useLocalMicrophoneTrack();
   usePublish([localMicrophoneTrack]);
 
