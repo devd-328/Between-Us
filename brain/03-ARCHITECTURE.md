@@ -9,12 +9,16 @@ Installed versions: Next.js 16.5.3 (App Router, React Compiler on), React 19.2.4
 | File | What it does |
 |---|---|
 | `src/app/page.tsx` | Landing page |
+| `src/app/truth-or-dare-online`, `long-distance-relationship-games`, `long-distance-relationship-questions`, `ice-breaker-games-for-two` | Guide pages for people who search on Google |
+| `src/components/GuidePage.tsx` | The layout of the guide pages. Its card lists read their text from the deck |
+| `src/lib/site.ts` | The site address and the list of guide pages, used by the footer and the sitemap |
+| `src/app/sitemap.ts`, `src/app/robots.ts` | What search engines read first |
 | `src/app/play/page.tsx` | Shows the game |
 | `src/app/feedback/page.tsx` | Feedback form, portfolio and contact links |
 | `src/app/privacy/page.tsx`, `src/app/terms/page.tsx` | Privacy policy and terms of service. **Change the policy whenever the app starts to save or send something new** |
 | `src/components/LegalPage.tsx` | The layout of both, and their "last updated" date |
 | `src/components/Game.tsx` | The whole game: all screens, state and game logic, in one client component |
-| `src/components/TryCard.tsx` | The card visitors can flip on the landing page |
+| `src/components/TryCard.tsx` | The card visitors can flip on the landing page and the guide pages |
 | `src/components/FeedbackForm.tsx` | Saves feedback to Firestore and emails it. Shows an error only when both fail |
 | `src/app/api/feedback/route.ts` | Emails feedback through Gmail. Takes 5 messages per visitor every 10 minutes, on each server instance |
 | `src/lib/feedbackEmail.ts` | The design of that email, and the ready-written reply its button opens. Tested by `feedback-email.test.mjs` |
@@ -47,7 +51,7 @@ Installed versions: Next.js 16.5.3 (App Router, React Compiler on), React 19.2.4
 
 ## Screens
 
-The routes are `/` (landing), `/play` (the game), `/feedback`, `/privacy` and `/terms`. In `/play`, the `mode` state switches between `splash`, `browse` and `game`. An invite link is `/play?room=CODE#SECRET`, which opens the join form with the link filled in. A room can only be joined with the whole link. Older links, `/?room=CODE`, are redirected in `next.config.ts`. The browser Back button moves between screens, and closes the chat first when it covers the card.
+The routes are `/` (landing), `/play` (the game), `/feedback`, `/privacy`, `/terms` and the four guide pages. In `/play`, the `mode` state switches between `splash`, `browse` and `game`. An invite link is `/play?room=CODE#SECRET`, which opens the join form with the link filled in. A room can only be joined with the whole link. Older links, `/?room=CODE`, are redirected in `next.config.ts`. The browser Back button moves between screens, and closes the chat first when it covers the card.
 
 On screens at least 1024px wide the chat sits beside the card. Below that it covers the card and shows the question at the top.
 

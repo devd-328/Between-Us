@@ -58,9 +58,25 @@
   - [ ] Owner installs it on a real iPhone and Android phone, and checks the icon, the full screen and a voice call
 - [ ] **19. Limits on games and calls.** Built 2026-12-27. In this order:
   - [ ] Owner reads the new `firestore.rules`, and the changed lines in the privacy policy and terms
-  - [ ] Merge, and wait until Vercel has deployed it
+  - [x] Merge, and wait until Vercel has deployed it (pull request 30)
   - [ ] Owner publishes the new `firestore.rules` straight away. Between the deploy and this, new rooms and calls are refused
   - [ ] Create a room and join a call on the live site
+- [ ] **20. Be found on Google.** Details in [09-SEO.md](09-SEO.md).
+  - [ ] A: sitemap, canonical addresses, page data (built 2026-12-28, not merged), then Search Console. The domain comes later
+  - [ ] B: pages for long-distance games, truth or dare, questions and ice breakers (built 2026-12-29, not merged)
+    - [ ] Owner reads all four pages
+  - [ ] C: links from other sites, before 2027-02-14
+  - [ ] D: monthly check
+- [ ] **21. First income.** Proposed 2026-12-27, not started. Checked the same day:
+  - [ ] Make a printable long-distance date night pack and sell it on Gumroad, ready by early February 2027. It needs new cards, because the app's deck is free and public
+    - [x] Draft the cards (2026-12-27). They are in `pack/` on the owner's computer only. Git ignores that folder through `.git/info/exclude`, because this repository is public
+    - [ ] Owner reads the cards
+    - [x] Design the PDF, in A4 and US Letter, each with a white low-ink version (2026-12-27). After editing the cards, run `python pack/build.py` to rebuild it
+    - [ ] Owner prints one dark and one low-ink card page at 100%, and checks the size, the cut marks and the thin text
+  - [x] Write the Gumroad listing and make its images (2026-12-27), in `pack/gumroad/`
+  - [ ] Owner opens the Gumroad account, sets up the payout and publishes the listing. Gumroad's help page lists Pakistan for local bank payouts in PKR. The $100 minimum comes from a guide
+  - [ ] Promote it from social posts, not from the site: Vercel's free plan is for "personal or non-commercial use" only
+  - Not now: ads (they need an own domain and many visitors, and the privacy policy says there are none), tips (Ko-fi needs PayPal or Stripe, and Stripe is not in Pakistan), paid features (they need accounts and payments)
 
 ## After that
 

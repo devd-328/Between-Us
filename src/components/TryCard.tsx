@@ -5,14 +5,14 @@ import { MotionConfig } from "framer-motion";
 import FlipCard from "@/components/FlipCard";
 import { CARD_BY_ID, type Question } from "@/lib/questions";
 
-const CARDS = ["truth-2-0", "deep-4-4", "dare-2-3", "hypothetical-3-4", "truth-3-4", "icebreakers-1-2"]
-  .map(id => CARD_BY_ID.get(id)).filter((c): c is Question => !!c);
+const LANDING = ["truth-2-0", "deep-4-4", "dare-2-3", "hypothetical-3-4", "truth-3-4", "icebreakers-1-2"];
 
-// A real card on the landing page, so visitors can feel the game before they start
-export default function TryCard() {
+// Real cards on a page, so visitors can feel the game before they start
+export default function TryCard({ ids = LANDING }: { ids?: string[] }) {
   const [idx, setIdx] = useState(0);
   const [flipped, setFlipped] = useState(false);
-  const card = CARDS[idx % CARDS.length];
+  const cards = ids.map(id => CARD_BY_ID.get(id)).filter((c): c is Question => !!c);
+  const card = cards[idx % cards.length];
 
   return (
     <MotionConfig reducedMotion="user">

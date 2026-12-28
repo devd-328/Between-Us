@@ -1,8 +1,33 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import { Play } from "lucide-react";
 import InstallButton from "@/components/InstallButton";
+import PlayButton from "@/components/PlayButton";
 import SiteFooter from "@/components/SiteFooter";
 import TryCard from "@/components/TryCard";
+import { SITE } from "@/lib/site";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
+
+// Tells search engines the site's name and that this is a free web game
+const JSON_LD = {
+  "@context": "https://schema.org",
+  "@graph": [
+    { "@type": "WebSite", name: "Between Us", url: `${SITE}/`, inLanguage: "en" },
+    {
+      "@type": "WebApplication",
+      name: "Between Us",
+      url: `${SITE}/play`,
+      description: "Truth or dare and question cards for two people, on one phone or far apart.",
+      image: `${SITE}/icon-512.png`,
+      applicationCategory: "GameApplication",
+      operatingSystem: "Any",
+      browserRequirements: "Requires JavaScript",
+      inLanguage: "en",
+      offers: { "@type": "Offer", price: 0, priceCurrency: "USD" },
+      author: { "@type": "Person", name: "Dev Das", url: "https://devdas.tech" },
+    },
+  ],
+};
 
 const GAMES = [
   { name: "Truth or Dare", text: "Pick one, then do it or pass. Start playful, or let it get braver every round." },
@@ -16,12 +41,12 @@ const STEPS = [
   { title: "Play together", text: "You both see the same card, and you can chat or talk while you play." },
 ];
 
-const play = "brand-gradient inline-flex items-center justify-center gap-3 rounded-full px-10 py-4 text-[1.1rem] font-medium text-white shadow-[0_0_30px_rgba(123,107,191,0.4)] transition-transform hover:scale-[1.03] active:scale-[0.98] motion-reduce:transform-none";
 const heading = "font-serif font-light text-[clamp(2rem,5vw,2.8rem)] leading-tight text-text-main text-balance";
 
 export default function LandingPage() {
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }} />
       <header className="relative z-10 w-full max-w-(--page-max) mx-auto px-(--page-x) pt-6 flex items-center justify-between gap-4">
         <span className="whitespace-nowrap text-[1.1rem] font-extrabold tracking-[0.1em] uppercase brand-gradient-text">Between Us</span>
         <Link href="/feedback" className="py-3 text-[0.9rem] text-text-muted hover:text-text-main transition-colors">Feedback</Link>
@@ -32,8 +57,8 @@ export default function LandingPage() {
           <div>
             {/* Sized by height as well as width, so Play stays on the first screen */}
             <h1 className="font-serif font-light text-[clamp(2.2rem,11.3vw,max(2.6rem,8vw))] md:text-[clamp(2.6rem,min(5.6vw,12.5vh),7rem)] short:text-[2.4rem] leading-[1.02] text-text-main text-balance">Ask what you never get around to asking</h1>
-            <p className="mt-5 short:mt-2 max-w-[42ch] text-[1.1rem] md:text-[clamp(1.1rem,1.2vw,1.35rem)] short:text-[1rem] leading-relaxed text-text-muted">Truth or dare and question cards for two people. Play on one phone, or each on your own from anywhere.</p>
-            <Link href="/play" className={`${play} mt-8 short:mt-4`}><Play size={20} className="fill-current" aria-hidden /> Play</Link>
+            <p className="mt-5 short:mt-2 max-w-[42ch] text-[1.1rem] md:text-[clamp(1.1rem,1.2vw,1.35rem)] short:text-[1rem] leading-relaxed text-text-muted">Online games for couples and close friends: truth or dare and question cards. Play on one phone, or far apart.</p>
+            <PlayButton className="mt-8 short:mt-4" />
             {/* As tall as the install button, so nothing moves when it appears, except at 320px where it wraps */}
             <div className="mt-3 short:mt-1 min-h-[2.7rem] flex flex-wrap items-center gap-x-5 gap-y-2">
               <p className="text-[0.9rem] text-text-dim">Free, with no sign-up.</p>
@@ -72,7 +97,7 @@ export default function LandingPage() {
 
         <section className="py-20 flex flex-col items-center text-center">
           <h2 className={heading}>Who goes first?</h2>
-          <Link href="/play" className={`${play} mt-8`}><Play size={20} className="fill-current" aria-hidden /> Play</Link>
+          <PlayButton className="mt-8" />
         </section>
       </main>
       <SiteFooter />

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, Geist } from "next/font/google";
 import "./globals.css";
+import { SITE } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import LottieBackground from "@/components/LottieBackground";
 
@@ -15,11 +16,11 @@ const cormorant = Cormorant_Garamond({
 export const viewport: Viewport = { themeColor: "#0A101E" };
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://between-us-game-nine.vercel.app"),
+  metadataBase: new URL(SITE),
   openGraph: { siteName: "Between Us", type: "website" },
   twitter: { card: "summary_large_image" },
-  title: { default: "Between Us: truth or dare and question cards for two", template: "%s | Between Us" },
-  description: "Truth or dare and question cards for two people, on one phone or far apart. Free, with no sign-up.",
+  title: { default: "Free Online Games for Couples, Near or Far | Between Us", template: "%s | Between Us" },
+  description: "Play truth or dare and question cards for two, on one phone or far apart. Free in your browser, with no sign-up and nothing to install.",
 };
 
 export default function RootLayout({

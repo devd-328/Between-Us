@@ -4,6 +4,9 @@ Newest first. Add the date, the decision and the reason.
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-29 | [ASSUMED] The guide pages speak to couples first and friends second, and show some cards as text | The owner asked for the pages. The plan had both as open questions |
+| 2026-12-29 | New long-distance questions are only on their page, not in the deck | The game does not know if players live apart, so couples at home would get them too |
+| 2026-12-27 | [CONFIRMED] No own domain for now. SEO starts on the `vercel.app` address | The owner does not want to buy one yet |
 | 2026-12-27 | [CONFIRMED] Limit online games each day, calls each month and the length of a call, before adding sign-in | The owner chose, after the load test showed the free plans run out |
 | 2026-12-27 | [CONFIRMED] 250 games a day, about 330 calls a month (660 joins), 15 minutes | 250 long games (20 cards, 20 messages) use about 80% of the free Firestore writes. 660 joins of 15 minutes are 9,900 of Agora's 10,000 free minutes |
 | 2026-12-27 | The database rules do the counting | It needs no new service or key, and two players cannot both take the last place |

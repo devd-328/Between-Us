@@ -7,6 +7,7 @@ import { LINKS } from "@/lib/contact";
 
 export const metadata: Metadata = {
   title: "Feedback",
+  alternates: { canonical: "/feedback" },
   description: "Send an idea, report a problem, or get in touch with the maker of Between Us.",
 };
 

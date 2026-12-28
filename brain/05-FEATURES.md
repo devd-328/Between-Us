@@ -5,6 +5,7 @@ Statuses: **Works** (seen working in the browser on 2026-12-23), **Bug** (see [0
 | Feature | Status |
 |---|---|
 | Landing page with a Play button and a card to flip | Works |
+| Four guide pages with cards to flip: truth or dare online, long-distance games, long-distance questions, ice breakers for two | Work on desktop and phone sizes (2026-12-29). Not read by the owner, not merged |
 | Feedback page: form, portfolio, contact links | Works on the emulator with a fake mail server. The live site needs the Gmail variables in Vercel for emails, and the new `firestore.rules` published for saving |
 | Privacy policy and terms pages, linked from the footer, the game setup and the feedback form | Work on desktop and phone sizes (2026-12-25). Not read by the owner or a lawyer |
 | End-to-end encrypted chat | Works on the live site with two browser tabs (2026-12-25), and with a long chat on the emulator. Not tried on a real phone |
