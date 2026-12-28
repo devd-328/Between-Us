@@ -4,6 +4,7 @@ import { EMAIL } from "@/lib/contact";
 
 export const metadata: Metadata = {
   title: "Privacy policy",
+  alternates: { canonical: "/privacy" },
   description: "What Between Us saves when you play, chat, call or send feedback, who handles it, and how to have it deleted.",
 };
 

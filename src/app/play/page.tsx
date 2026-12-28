@@ -4,6 +4,8 @@ import Game from "@/components/Game";
 // The preview is mostly seen on invite links
 export const metadata: Metadata = {
   title: "Play",
+  description: "Start a game of truth or dare or question cards for two. Share one phone, or send a link and play from anywhere, with chat and voice.",
+  alternates: { canonical: "/play" }, // invite links add ?room=, and are not pages of their own
   openGraph: {
     siteName: "Between Us",
     type: "website",

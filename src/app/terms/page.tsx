@@ -4,6 +4,7 @@ import { EMAIL } from "@/lib/contact";
 
 export const metadata: Metadata = {
   title: "Terms of service",
+  alternates: { canonical: "/terms" },
   description: "The rules for using Between Us: who can play, how dares work, and what you can expect from the site.",
 };
 
