@@ -40,6 +40,8 @@ Installed versions: Next.js 16.5.3 (App Router, React Compiler on), React 19.2.4
 | `src/components/ChatOverlay.tsx` | Chat panel, and the home of the voice buttons |
 | `src/components/VoiceControls.tsx` | The call button. Loads `VoiceCall.tsx` on the first tap |
 | `src/components/VoiceCall.tsx` | The call itself: microphone, mute, hang up. The only file that may import Agora, because it is large. Player 1 always joins as user 1 and player 2 as user 2, so joining from a second tab ends the call in the first |
+| `src/components/VisitorStats.tsx` | Vercel Analytics, on every page. Loaded by `layout.tsx` |
+| `src/lib/pageUrl.ts` | Cuts the room code and the chat key off a page address before it goes to the visitor statistics. Tested by `page-url.test.mjs` |
 | `src/components/LottieBackground.tsx` | Starfield. It does not use Lottie, despite the name |
 | `src/hooks/useChat.ts` | Listens for messages, counts unread, shows the preview, plays the sound |
 | `src/lib/questions.ts` | Builds the cards from the deck, picks the next card, shuffle. Tested by `questions.test.mjs` |

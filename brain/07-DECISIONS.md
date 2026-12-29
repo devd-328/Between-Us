@@ -4,6 +4,8 @@ Newest first. Add the date, the decision and the reason.
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-29 | [CONFIRMED] Count visits with Vercel Analytics | The owner asked for it |
+| 2026-12-29 | Everything after `?` or `#` is cut from the page address before it goes to Vercel Analytics | Its script sends the whole address. For an invite link that includes the key to the encrypted chat |
 | 2026-12-29 | [ASSUMED] The guide pages speak to couples first and friends second, and show some cards as text | The owner asked for the pages. The plan had both as open questions |
 | 2026-12-29 | New long-distance questions are only on their page, not in the deck | The game does not know if players live apart, so couples at home would get them too |
 | 2026-12-27 | [CONFIRMED] No own domain for now. SEO starts on the `vercel.app` address | The owner does not want to buy one yet |

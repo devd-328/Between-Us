@@ -65,10 +65,19 @@ const SECTIONS = [
     body: <p>Your message, and your email or social handle if you add one, are saved in the database and emailed to me through Gmail. I use them to improve the site and to reply to you. The site also keeps your IP address in memory for a short time, to stop one person sending too many messages.</p>,
   },
   {
+    title: "Visitor statistics",
+    body: (
+      <>
+        <p>Vercel, which runs the website, counts visits for me, so I can see which pages people use. For each page you open it records the page, the time, the website you came from, your rough location (country, region and city), and your browser, system and type of device.</p>
+        <p>This sets no cookies. Vercel tells visits apart with a code made from the request your browser sends, and says it discards that after 24 hours. Your room code and the key that opens your chat are removed from the page address before it is sent.</p>
+      </>
+    ),
+  },
+  {
     title: "What is stored in your browser",
     body: (
       <>
-        <p>Between Us has no accounts, no ads and no visitor analytics, and it does not set cookies of its own. It uses your browser’s storage for:</p>
+        <p>Between Us has no accounts and no ads, and it does not set cookies of its own. It uses your browser’s storage for:</p>
         <ul>
           <li><strong>Your current game</strong>, so closing the tab does not lose it: the names, the cards and, for an online room, the key that opens the chat. It is removed when you leave the game. If you never do, it can be continued for 7 days after you last opened it, and is removed the next time you open the game after that.</li>
           <li><strong>The cards you saved</strong>, until you remove them.</li>
@@ -82,7 +91,7 @@ const SECTIONS = [
     body: (
       <>
         <ul>
-          <li><strong>Vercel</strong> runs the website and receives your IP address and browser details when you visit. <A href="https://vercel.com/legal/privacy-notice">Vercel’s privacy notice</A></li>
+          <li><strong>Vercel</strong> runs the website and receives your IP address and browser details when you visit. It also counts visits, see “Visitor statistics” above. <A href="https://vercel.com/legal/privacy-notice">Vercel’s privacy notice</A></li>
           <li><strong>Google</strong> runs the database (Firebase) and the feedback email (Gmail). <A href="https://firebase.google.com/support/privacy">Firebase’s privacy page</A></li>
           <li><strong>Agora</strong> carries voice calls. <A href="https://www.agora.io/en/privacy-policy/">Agora’s privacy policy</A></li>
         </ul>
