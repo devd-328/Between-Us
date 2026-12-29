@@ -62,11 +62,15 @@
   - [ ] Owner publishes the new `firestore.rules` straight away. Between the deploy and this, new rooms and calls are refused
   - [ ] Create a room and join a call on the live site
 - [ ] **20. Be found on Google.** Details in [09-SEO.md](09-SEO.md).
-  - [ ] A: sitemap, canonical addresses, page data (built 2026-12-28, not merged), then Search Console. The domain comes later
-  - [ ] B: pages for long-distance games, truth or dare, questions and ice breakers (built 2026-12-29, not merged)
+  - [ ] A: sitemap, canonical addresses, page data (merged, pull request 31), then Search Console. The domain comes later
+  - [ ] B: pages for long-distance games, truth or dare, questions and ice breakers (merged, pull request 31)
     - [ ] Owner reads all four pages
   - [ ] C: links from other sites, before 2027-02-14
   - [ ] D: monthly check
+- [ ] **22. Visitor statistics.** Added 2026-12-29, not merged.
+  - [ ] Owner reads the new "Visitor statistics" part of the privacy policy
+  - [ ] Owner turns on Analytics for the project in the Vercel dashboard, then merge. The numbers start with the next deployment
+  - [ ] Open an invite link on the live site, and check that Vercel lists only `/play`
 - [ ] **21. First income.** Proposed 2026-12-27, not started. Checked the same day:
   - [ ] Make a printable long-distance date night pack and sell it on Gumroad, ready by early February 2027. It needs new cards, because the app's deck is free and public
     - [x] Draft the cards (2026-12-27). They are in `pack/` on the owner's computer only. Git ignores that folder through `.git/info/exclude`, because this repository is public

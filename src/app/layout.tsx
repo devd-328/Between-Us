@@ -4,6 +4,7 @@ import "./globals.css";
 import { SITE } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import LottieBackground from "@/components/LottieBackground";
+import VisitorStats from "@/components/VisitorStats";
 
 const geist = Geist({subsets:['latin'],variable:'--font-sans'});
 
@@ -33,6 +34,7 @@ export default function RootLayout({
       <body className="font-sans antialiased text-text-main">
         <LottieBackground />
         {children}
+        <VisitorStats />
       </body>
     </html>
   );

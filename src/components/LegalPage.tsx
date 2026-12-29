@@ -5,7 +5,7 @@ import SiteFooter from "@/components/SiteFooter";
 const link = "text-text-main underline underline-offset-4 decoration-card-border hover:decoration-accent transition-colors";
 
 // The date the privacy policy and the terms were last changed. Update it with every change to either page
-const UPDATED = "27 December 2026";
+const UPDATED = "29 December 2026";
 
 interface LegalPageProps {
   title: string;
