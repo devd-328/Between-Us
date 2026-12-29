@@ -43,7 +43,8 @@ All of these are real Google suggestions. Search volumes are [TBD].
 - [x] Add `sitemap.ts` and `robots.ts`, and a canonical address on every page. `/play?room=…` points to `/play`, so invite links are not listed as separate pages.
 - [x] Give `/play` its own description.
 - [x] Add structured data to the landing page: the site's name, and that it is a free web app. No invented ratings. Google no longer shows FAQ results, so no FAQ markup.
-- [ ] Owner adds the site to Google Search Console after the merge, as a "URL prefix" property. Google gives an "HTML tag" code, which goes into `layout.tsx`. Then submit `sitemap.xml`. Bing Webmaster Tools can import the site from there.
+- [x] Add the site to Google Search Console, as a "URL prefix" property (2026-12-29). Its tag is in `layout.tsx` and must stay there.
+- [ ] After the deploy, click Verify and submit `sitemap.xml`. Bing Webmaster Tools can import the site from there.
 - New guide pages must be added to `GUIDES` in `src/lib/site.ts`, with their own canonical address.
 
 **Later: own domain.** The owner does not want to buy one yet (2026-12-27). The steps here work on the `vercel.app` address. When it is bought:
