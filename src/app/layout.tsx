@@ -18,6 +18,8 @@ export const viewport: Viewport = { themeColor: "#0A101E" };
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),
+  // Proves to Google Search Console who owns the site. Without it the owner loses access there
+  verification: { google: "OZiHZEyd_SBXszTQbs3q7spMWXtqb95r5_BNGpJmgD0" },
   openGraph: { siteName: "Between Us", type: "website" },
   twitter: { card: "summary_large_image" },
   title: { default: "Free Online Games for Couples, Near or Far | Between Us", template: "%s | Between Us" },

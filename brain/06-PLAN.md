@@ -67,10 +67,10 @@
     - [ ] Owner reads all four pages
   - [ ] C: links from other sites, before 2027-02-14
   - [ ] D: monthly check
-- [ ] **22. Visitor statistics.** Added 2026-12-29, not merged.
+- [ ] **22. Visitor statistics.** Added 2026-12-29.
   - [ ] Owner reads the new "Visitor statistics" part of the privacy policy
-  - [ ] Owner turns on Analytics for the project in the Vercel dashboard, then merge. The numbers start with the next deployment
-  - [ ] Open an invite link on the live site, and check that Vercel lists only `/play`
+  - [x] Owner turns on Analytics for the project in the Vercel dashboard, then merge (pull request 32)
+  - [x] Check on the live site that the room code and chat key are not sent (2026-12-29, with made-up ones on the privacy page)
 - [ ] **21. First income.** Proposed 2026-12-27, not started. Checked the same day:
   - [ ] Make a printable long-distance date night pack and sell it on Gumroad, ready by early February 2027. It needs new cards, because the app's deck is free and public
     - [x] Draft the cards (2026-12-27). They are in `pack/` on the owner's computer only. Git ignores that folder through `.git/info/exclude`, because this repository is public
